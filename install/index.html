@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>SUNNY NOTE — Install / Cài đặt / 설치</title>
+  <link rel="icon" type="image/png" href="../favicon.png">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      var qLang = p.get('lang');
+      var navLang = 'ko';
+      var list = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || 'ko'];
+      for (var i = 0; i < list.length; i++) {
+        var low = String(list[i] || '').toLowerCase();
+        if (low.indexOf('vi') === 0) { navLang = 'vi'; break; }
+        if (low.indexOf('ko') === 0) { navLang = 'ko'; break; }
+        if (low.indexOf('en') === 0) { navLang = 'en'; break; }
+      }
+      var lang = (qLang === 'vi' || qLang === 'en' || qLang === 'ko') ? qLang : navLang;
+      window.__INSTALL_LANG__ = lang;
+      document.documentElement.lang = lang;
+
+      var isAuto = p.get('auto') === '1';
+      var sim = p.get('sim');
+      var showAll = p.get('all') === '1';
+      var ua = navigator.userAgent || '';
+      var isIphone = sim === 'iphone' || /iPhone|iPod/i.test(ua);
+      var isIpad = sim === 'ipad' || /iPad/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+      var isAndroid = sim === 'android' || /Android/i.test(ua);
+
+      if ((isAuto && !showAll) || sim === 'ipad' || sim === 'iphone') {
+        if (isIphone || isIpad) {
+          var mode = isIphone ? 'iphone' : 'ipad';
+          var langSuffix = qLang ? '&lang=' + encodeURIComponent(qLang) : '';
+          location.replace('../clean/?guide=' + mode + langSuffix);
+          return;
+        }
+      }
+      if ((isAuto && !showAll && isAndroid) || sim === 'android') {
+        document.documentElement.classList.add('mode-android-auto');
+      }
+    })();
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px 16px 40px;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif;
+      background: #f4f5f7;
+      color: #1f242d;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+    }
+    .wrap {
+      width: 100%;
+      max-width: 620px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+    .lang-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .lang-pill {
+      height: 38px;
+      border-radius: 999px;
+      border: 1.5px solid #d5dbe6;
+      background: #ffffff;
+      color: #334155;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .lang-pill.active {
+      background: #e11d48;
+      border-color: #e11d48;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(225, 29, 72, 0.25);
+    }
+    .hero {
+      background: #ffffff;
+      border: 1px solid #e3e6ec;
+      border-radius: 22px;
+      padding: 18px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+    }
+    .hero img {
+      width: 82px;
+      height: auto;
+      flex-shrink: 0;
+      filter: drop-shadow(0 6px 12px rgba(15, 23, 42, 0.1));
+    }
+    .hero h1 { margin: 0 0 4px; font-size: 21px; font-weight: 900; color: #0f172a; }
+    .hero p { margin: 0; font-size: 13.5px; line-height: 1.48; color: #475569; word-break: keep-all; }
+    .privacy-pill {
+      margin-top: 8px;
+      display: inline-block;
+      padding: 5px 10px;
+      border-radius: 10px;
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      color: #065f46;
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1.38;
+      word-break: keep-all;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid #e3e6ec;
+      border-radius: 20px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+    .qr-card {
+      align-items: center;
+      text-align: center;
+      border: 2px solid #f2b7c0;
+      background: linear-gradient(180deg, #fff6f8 0%, #ffffff 42%);
+    }
+    .qr-img-wrap {
+      padding: 12px;
+      border-radius: 22px;
+      background: #ffffff;
+      border: 2px solid #e2e8f0;
+      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08);
+    }
+    .qr-img-wrap img { display: block; width: 220px; height: 220px; image-rendering: pixelated; }
+    .card-badge {
+      display: inline-block;
+      align-self: flex-start;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 800;
+    }
+    .qr-card .card-badge { align-self: center; }
+    .badge-qr { background: #ffe4e6; color: #be123c; }
+    .badge-ios { background: #dbeafe; color: #1e40af; }
+    .badge-android { background: #dcfce7; color: #166534; }
+    .badge-pc { background: #f1f5f9; color: #334155; }
+    .card h2 { margin: 0; font-size: 18px; font-weight: 900; color: #0f172a; word-break: keep-all; }
+    .card p { margin: 0; font-size: 13px; line-height: 1.5; color: #475569; word-break: keep-all; }
+    .dl-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 48px;
+      padding: 10px 16px;
+      border-radius: 15px;
+      text-decoration: none;
+      font-size: 14.5px;
+      font-weight: 800;
+      text-align: center;
+      word-break: keep-all;
+    }
+    .dl-btn:active { transform: scale(0.98); }
+    .dl-android { background: #16a34a; color: #ffffff; }
+    .dl-ios { background: #1e64e8; color: #ffffff; }
+    .dl-pink { background: #e11d48; color: #ffffff; }
+    .dl-win { background: #0f172a; color: #ffffff; }
+    .dl-mac { background: #4338ca; color: #ffffff; }
+    .dl-html { background: #ffffff; color: #334155; border: 1px solid #cbd5e1; }
+    .btn-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 480px) { .btn-row-2 { grid-template-columns: 1fr; } }
+    .full-hub { display: flex; flex-direction: column; gap: 13px; }
+    .android-auto-panel { display: none; }
+    .mode-android-auto .full-hub { display: none; }
+    .mode-android-auto .android-auto-panel { display: flex; flex-direction: column; gap: 14px; }
+    .android-hero-card {
+      text-align: center;
+      align-items: center;
+      border: 2px solid #86efac;
+      background: linear-gradient(180deg, #f0fdf4 0%, #ffffff 50%);
+      padding: 26px 20px;
+    }
+    .android-hero-card img { width: 112px; height: auto; }
+    .android-big-btn { width: 100%; min-height: 60px; font-size: 17px; border-radius: 18px; }
+    .android-steps {
+      width: 100%;
+      text-align: left;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 14px 16px 14px 32px;
+      margin: 4px 0 0;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #1e293b;
+      line-height: 1.65;
+      word-break: keep-all;
+    }
+    .foot { text-align: center; font-size: 12.5px; color: #64748b; padding-top: 4px; }
+    .foot a { color: #1e64e8; font-weight: 700; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="lang-bar" role="group" aria-label="Language">
+      <button type="button" class="lang-pill" data-setlang="vi">🇻🇳 Tiếng Việt</button>
+      <button type="button" class="lang-pill" data-setlang="en">🇺🇸 English</button>
+      <button type="button" class="lang-pill" data-setlang="ko">🇰🇷 한국어</button>
+    </div>
+
+    <!-- Android Focused Auto-Download View -->
+    <section class="android-auto-panel" aria-label="Android Auto Install">
+      <div class="card android-hero-card">
+        <img src="../assets/sunny-mascot-full.png" alt="SUNNY NOTE">
+        <span class="card-badge badge-android" data-t="and_badge"></span>
+        <h1>SUNNY NOTE</h1>
+        <p id="android-auto-status" data-t="and_auto_desc"></p>
+        <a id="android-apk-btn" class="dl-btn dl-android android-big-btn" href="../installers/SUNNY_NOTE_안드로이드_설치파일.apk" download data-t="and_btn"></a>
+        <ol class="android-steps">
+          <li data-t="and_s1"></li>
+          <li data-t="and_s2"></li>
+        </ol>
+        <div class="privacy-pill" data-t="privacy"></div>
+      </div>
+      <div class="foot">
+        <a id="all-devices-link" href="./?all=1" data-t="other_devices"></a>
+      </div>
+    </section>
+
+    <!-- Full Hub View -->
+    <div class="full-hub">
+      <section class="hero">
+        <img src="../assets/sunny-mascot-full.png" alt="SUNNY NOTE">
+        <div>
+          <h1 data-t="hero_title"></h1>
+          <p data-t="hero_desc"></p>
+          <span class="privacy-pill" data-t="privacy"></span>
+        </div>
+      </section>
+
+      <section class="card qr-card">
+        <span class="card-badge badge-qr" data-t="qr_badge"></span>
+        <h2 data-t="qr_title"></h2>
+        <div class="qr-img-wrap">
+          <img src="../assets/qr-clean-install.png" alt="SUNNY NOTE QR">
+        </div>
+        <p data-t="qr_desc"></p>
+        <div class="btn-row-2" style="width:100%;">
+          <a class="dl-btn dl-pink" href="../installers/SUNNY_NOTE_QR_CaiDat_TiengViet.png" download data-t="qr_dl_vi"></a>
+          <a class="dl-btn dl-html" href="../installers/SUNNY_NOTE_딸아이_QR설치카드.png" download data-t="qr_dl_bi"></a>
+        </div>
+      </section>
+
+      <section class="card">
+        <span class="card-badge badge-ios" data-t="ios_badge"></span>
+        <h2 data-t="ios_title"></h2>
+        <p data-t="ios_desc"></p>
+        <div class="btn-row-2">
+          <a id="ios-ipad-link" class="dl-btn dl-ios" href="../clean/?guide=ipad" data-t="ios_ipad_btn"></a>
+          <a id="ios-iphone-link" class="dl-btn dl-pink" href="../clean/?guide=iphone" data-t="ios_iphone_btn"></a>
+        </div>
+        <p style="font-size:12px;" data-t="ios_note"></p>
+      </section>
+
+      <section class="card">
+        <span class="card-badge badge-android" data-t="and_hub_badge"></span>
+        <h2 data-t="and_hub_title"></h2>
+        <p data-t="and_hub_desc"></p>
+        <a class="dl-btn dl-android" href="../installers/SUNNY_NOTE_안드로이드_설치파일.apk" download data-t="and_btn"></a>
+      </section>
+
+      <section class="card">
+        <span class="card-badge badge-pc" data-t="pc_badge"></span>
+        <h2 data-t="pc_title"></h2>
+        <p data-t="pc_desc"></p>
+        <a id="pc-oneclick-link" class="dl-btn dl-ios" href="../clean/?install_pc=1" data-t="pc_oneclick_btn"></a>
+        <div class="btn-row-2">
+          <a class="dl-btn dl-mac" href="../installers/SUNNY_NOTE_맥북_설치.dmg" download data-t="pc_mac_btn"></a>
+          <a class="dl-btn dl-win" href="../installers/SUNNY_NOTE_윈도우_더블클릭_설치.bat" download data-t="pc_win_btn"></a>
+        </div>
+        <a class="dl-btn dl-html" href="../installers/SUNNY_NOTE_새수첩_단독파일.html" download data-t="pc_html_btn"></a>
+      </section>
+
+      <div class="foot">
+        v34.1.0 · <a id="open-clean-link" href="../clean/" data-t="open_clean"></a>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      var D = {
+        vi: {
+          hero_title: 'SUNNY NOTE — Cài đặt dễ',
+          hero_desc: 'Bắt đầu với sổ tay trống hoàn toàn (0 ghi chú · 0 lịch · 0 ghi âm).',
+          privacy: '🔒 Chỉ lưu riêng trên máy của bạn — không ai xem được',
+          qr_badge: 'Dễ nhất · Không cần gõ địa chỉ',
+          qr_title: 'Chỉ cần hướng Camera vào mã QR!',
+          qr_desc: 'Mở Camera iPad / Galaxy / iPhone hướng vào ô trên rồi nhấn liên kết màu vàng hiện ra.',
+          qr_dl_vi: 'Lưu thẻ QR Tiếng Việt',
+          qr_dl_bi: 'Lưu thẻ QR Việt · Hàn',
+          ios_badge: 'iPad · iPhone (Không cần vào Cài đặt)',
+          ios_title: 'Làm theo mũi tên trên màn hình',
+          ios_desc: 'Nhấn nút bên dưới, sau đó chọn [⬆️] → [⌄ Thêm] → [Thêm vào MH chính] → [Thêm]. (Nếu mở trong app nhắn tin, nhấn [•••] → Mở bằng Safari trước.)',
+          ios_ipad_btn: 'Cài trên iPad',
+          ios_iphone_btn: 'Cài trên iPhone',
+          ios_note: 'Mẹo: trên iPad nút [⬆️] ở góc trên phải; trên iPhone nút [⬆️] ở giữa cạnh dưới màn hình.',
+          and_badge: 'Galaxy · Android tự động cài',
+          and_auto_desc: 'Tệp cài đặt sẽ tự tải về. Nếu chưa chạy, nhấn nút xanh bên dưới.',
+          and_btn: 'Tải app Android (.apk · 1.3 MB)',
+          and_s1: 'Nhấn vào tệp (.apk) vừa tải xuống',
+          and_s2: 'Chọn Cho phép → Cài đặt là có biểu tượng app ngay!',
+          and_hub_badge: 'Galaxy Phone · Galaxy Tab (Android)',
+          and_hub_title: 'Cài 1 chạm bằng tệp .apk',
+          and_hub_desc: 'Chạy độc lập hoàn toàn ngay cả khi tắt mạng (viết tay, ghi âm, quay video, lịch, dinh dưỡng).',
+          pc_badge: 'MacBook · Windows PC',
+          pc_title: 'Cài ngay trên máy tính (Không lỗi quyền)',
+          pc_desc: 'Bản MacBook mới (.dmg) đã thay thế tệp .command cũ nên không còn báo lỗi thiếu quyền.',
+          pc_oneclick_btn: '💻 Cài app 1 chạm trên trình duyệt này',
+          pc_mac_btn: 'MacBook (.dmg)',
+          pc_win_btn: 'Windows (.bat)',
+          pc_html_btn: 'Tệp sổ tay độc lập (.html)',
+          other_devices: 'Xem cách cài cho iPad / máy tính →',
+          open_clean: 'Mở sổ tay trống ngay →',
+        },
+        en: {
+          hero_title: 'SUNNY NOTE — Easy Install',
+          hero_desc: 'Starts completely blank (0 notes · 0 events · 0 recordings).',
+          privacy: '🔒 Private on your own device only — 100% isolated',
+          qr_badge: 'Easiest · Zero typing',
+          qr_title: 'Just point your Camera at the QR!',
+          qr_desc: 'Open Camera on iPad / iPhone / Galaxy and tap the yellow link that appears.',
+          qr_dl_vi: 'Save Vietnamese QR Card',
+          qr_dl_bi: 'Save Bilingual QR Card',
+          ios_badge: 'iPad · iPhone (No Settings app needed)',
+          ios_title: 'Follow the on-screen arrow guide',
+          ios_desc: 'Tap below, then press [⬆️] → [⌄ More] → [Add to Home Screen] → [Add]. (If inside a chat app, tap [•••] → Open in Safari first.)',
+          ios_ipad_btn: 'Install on iPad',
+          ios_iphone_btn: 'Install on iPhone',
+          ios_note: 'Tip: Share [⬆️] is at top-right on iPad and at the bottom bar on iPhone.',
+          and_badge: 'Galaxy · Android Auto Install',
+          and_auto_desc: 'Installer downloads automatically. Tap the green button below if it does not start.',
+          and_btn: 'Download Android App (.apk · 1.3 MB)',
+          and_s1: 'Tap the downloaded .apk file',
+          and_s2: 'Tap Allow → Install to add the app icon!',
+          and_hub_badge: 'Galaxy Phone · Galaxy Tab (Android)',
+          and_hub_title: '1-Tap App Installer (.apk)',
+          and_hub_desc: 'Works 100% offline on device (handwriting, audio, rear video, schedule & nutrition).',
+          pc_badge: 'MacBook · Windows PC',
+          pc_title: 'Install on Computer (No Permission Errors)',
+          pc_desc: 'Native MacBook app (.dmg) replaces the old .command file so permission errors never appear.',
+          pc_oneclick_btn: '💻 1-Click Install in This Browser',
+          pc_mac_btn: 'MacBook App (.dmg)',
+          pc_win_btn: 'Windows (.bat)',
+          pc_html_btn: 'Standalone Notebook (.html)',
+          other_devices: 'See iPad / computer options →',
+          open_clean: 'Open blank notebook now →',
+        },
+        ko: {
+          hero_title: 'SUNNY NOTE 쉬운 설치',
+          hero_desc: '노트·일정·할 일·녹음이 모두 비워진 깨끗한 새 수첩으로 시작합니다.',
+          privacy: '🔒 각자 기기 안에만 따로 저장되어 서로 내용을 절대 볼 수 없습니다',
+          qr_badge: '가장 쉬운 방법 · 주소 입력 0글자',
+          qr_title: '카메라로 비추기만 하면 바로 설치!',
+          qr_desc: '아이패드·아이폰·갤럭시 기본 카메라로 위 네모만 비춘 뒤 뜬 노란 주소를 누르세요.',
+          qr_dl_vi: '베트남어 QR 카드 저장',
+          qr_dl_bi: '한·베 함께 QR 카드 저장',
+          ios_badge: '아이패드 · 아이폰 (설정 앱 필요 없음)',
+          ios_title: '화면 화살표 따라 바로 설치',
+          ios_desc: '아래 버튼을 누르고 [⬆️] → [⌄ 더 보기] → [홈 화면에 추가] → [추가] 누르면 끝! (카톡·앱 내장 창이면 [•••] → Safari로 열기 먼저)',
+          ios_ipad_btn: '아이패드 설치 열기',
+          ios_iphone_btn: '아이폰 설치 열기',
+          ios_note: '아이패드는 오른쪽 위 [⬆️], 아이폰은 화면 맨 아래 [⬆️] 버튼을 누릅니다.',
+          and_badge: '갤럭시 폰 · 갤럭시 탭 자동 설치',
+          and_auto_desc: '설치파일이 잠시 뒤 자동으로 내려받아집니다. 안 되면 아래 초록 버튼을 누르세요.',
+          and_btn: '안드로이드 설치파일 받기 (.apk · 1.3 MB)',
+          and_s1: '화면에 내려받아진 설치파일(.apk)을 눌러요',
+          and_s2: '‘허용’ → ‘설치’를 누르면 딸 캐릭터 앱이 생겨요!',
+          and_hub_badge: '갤럭시 폰 · 갤럭시 탭 (안드로이드)',
+          and_hub_title: '파일 하나만 누르면 정식 앱 설치 (.apk)',
+          and_hub_desc: '인터넷 없이 내 기기 안에서 혼자 완전히 작동합니다(필기·음성·영상·일정·영양관리).',
+          pc_badge: '맥북 · 윈도우 PC (권한 오류 없음)',
+          pc_title: '컴퓨터에 정식 앱으로 설치',
+          pc_desc: '오류 나던 .command 파일은 삭제하고, 실행 권한이 그대로 유지되는 맥북 정식 앱(.dmg)과 브라우저 1초 설치로 바꿨습니다.',
+          pc_oneclick_btn: '💻 이 컴퓨터에 앱으로 바로 설치 (권장)',
+          pc_mac_btn: '맥북 정식 앱 (.dmg)',
+          pc_win_btn: '윈도우용 (.bat)',
+          pc_html_btn: '단독 새 수첩 (.html)',
+          other_devices: '다른 기기(아이패드·컴퓨터) 설치 보기 →',
+          open_clean: '새 수첩 웹으로 바로 열기 →',
+        },
+      };
+
+      function applyLang(lang) {
+        var t = D[lang] || D.vi;
+        document.documentElement.lang = lang;
+        document.querySelectorAll('[data-t]').forEach(function (el) {
+          var k = el.getAttribute('data-t');
+          if (t[k] !== undefined) el.textContent = t[k];
+        });
+        document.querySelectorAll('[data-setlang]').forEach(function (b) {
+          b.classList.toggle('active', b.getAttribute('data-setlang') === lang);
+        });
+        var sfx = '?lang=' + encodeURIComponent(lang);
+        var ipadL = document.getElementById('ios-ipad-link');
+        if (ipadL) ipadL.href = '../clean/?guide=ipad&lang=' + encodeURIComponent(lang);
+        var iphoneL = document.getElementById('ios-iphone-link');
+        if (iphoneL) iphoneL.href = '../clean/?guide=iphone&lang=' + encodeURIComponent(lang);
+        var pcL = document.getElementById('pc-oneclick-link');
+        if (pcL) pcL.href = '../clean/?install_pc=1&lang=' + encodeURIComponent(lang);
+        var openL = document.getElementById('open-clean-link');
+        if (openL) openL.href = '../clean/' + sfx;
+        var allL = document.getElementById('all-devices-link');
+        if (allL) allL.href = './?all=1&lang=' + encodeURIComponent(lang);
+      }
+
+      document.querySelectorAll('[data-setlang]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          applyLang(b.getAttribute('data-setlang'));
+        });
+      });
+
+      var activeLang = window.__INSTALL_LANG__ || 'vi';
+      applyLang(activeLang);
+
+      if (document.documentElement.classList.contains('mode-android-auto')) {
+        var isSim = new URLSearchParams(location.search).get('sim') === 'android';
+        if (!isSim) {
+          setTimeout(function () {
+            var a = document.createElement('a');
+            a.href = '../installers/SUNNY_NOTE_안드로이드_설치파일.apk';
+            a.download = 'SUNNY_NOTE_안드로이드_설치파일.apk';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+          }, 400);
+        }
+      }
+    })();
+  </script>
+</body>
+</html>

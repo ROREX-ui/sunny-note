@@ -1,0 +1,2138 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <script>window.__SUNNY_CLEAN_STANDALONE__ = true;</script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="SUNNY NOTE">
+  <meta name="theme-color" content="#2c273d">
+  <title>SUNNY NOTE — 아이패드 필기·타이핑</title>
+  <link rel="manifest" href="./manifest-clean.webmanifest">
+  <link rel="icon" type="image/png" sizes="64x64" href="../favicon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
+  <link rel="stylesheet" href="../styles.css?v=341">
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Global persistent recording bar (visible on ALL screens while recording) -->
+    <div id="global-rec-bar" class="global-rec-bar hidden" role="status" aria-live="polite">
+      <div class="global-rec-left">
+        <span class="global-rec-pulse"></span>
+        <strong id="global-rec-title">녹음 중</strong>
+        <span id="global-rec-timer" class="global-rec-timer">00:00</span>
+        <span class="global-rec-note">중지 버튼을 누르기 전까지 계속 유지됩니다 (화면 꺼짐 방지 작동)</span>
+      </div>
+      <div class="global-rec-actions">
+        <button id="global-rec-stealth-btn" class="global-rec-stealth-btn hidden" type="button">암전 화면</button>
+        <button id="global-rec-stop-btn" class="global-rec-stop-btn" type="button">■ 중지</button>
+      </div>
+    </div>
+
+    <!-- App update banner (shown when a newer version.json / service worker is available) -->
+    <div id="app-update-banner" class="info-banner update-banner hidden" role="status">
+      <span id="app-update-text" data-i18n="update_available">새 버전 업데이트가 준비되었습니다.</span>
+      <div class="sandbox-warning-actions">
+        <button id="app-update-apply-btn" type="button" class="mini-pill-btn primary-mini" data-i18n="update_apply">지금 업데이트</button>
+        <button id="app-update-later-btn" type="button" class="mini-pill-btn" data-i18n="update_later">나중에</button>
+      </div>
+    </div>
+
+    <!-- Secure mic redirect banner (shown only on non-HTTPS remote IP in iPad Safari) -->
+    <div id="mic-https-banner" class="info-banner hidden">
+      <span>아이패드 사파리에서 마이크 녹음을 쓰려면 보안 주소로 열어 주세요.</span>
+      <a id="mic-https-link" href="#" class="mini-pill-btn">보안 주소로 열기</a>
+    </div>
+
+    <!-- Sandboxed preview warning banner (shown only when app-internal preview blocks storage & server) -->
+    <div id="sandbox-warning-banner" class="sandbox-warning-banner hidden" role="alert">
+      <div class="sandbox-warning-text">
+        <strong>미리보기 창 안내:</strong>이 창에서는 태블릿을 돌릴 때 화면이 새로 열리며 저장이 막힐 수 있습니다. 사파리에서 여시면 자동 저장되고 회전해도 그대로 유지됩니다.
+      </div>
+      <div class="sandbox-warning-actions">
+        <a id="sandbox-open-lan" href="http://192.168.55.21:18890" target="_blank" rel="noopener" class="sandbox-open-btn primary">집 와이파이 사파리로 열기</a>
+        <a id="sandbox-open-tunnel" href="https://lap-guam-mambo-employers.trycloudflare.com" target="_blank" rel="noopener" class="sandbox-open-btn">외부 보안 주소로 열기</a>
+        <button id="sandbox-banner-close-btn" type="button" class="sandbox-close-btn" aria-label="안내 닫기">닫기</button>
+      </div>
+    </div>
+
+    <!-- ======================== HOME VIEW ======================== -->
+    <section id="home-view" class="home-view active diary-shell" aria-label="노트 목록 화면">
+      <aside id="diary-spine" class="diary-spine" aria-label="다이어리 인덱스 탭">
+        <button type="button" class="dtab active" data-dtab="todo" style="--tab-bg:#eb948e"><span>Todo</span></button>
+        <button type="button" class="dtab" data-dtab="cal" style="--tab-bg:#9bb8c2"><span>Calendar</span></button>
+        <button type="button" class="dtab" data-dtab="note" style="--tab-bg:#e5dfc5"><span>Notes</span></button>
+        <button type="button" class="dtab" data-dtab="rec" style="--tab-bg:#b9b4c7"><span>Record</span></button>
+        <button type="button" class="dtab" data-dtab="study" style="--tab-bg:#b8cfbe"><span>학습</span></button>
+        <button type="button" class="dtab" data-dtab="cat" style="--tab-bg:#d8c3a5"><span>범주</span></button>
+        <button type="button" class="dtab more-gap" data-dtab="more" style="--tab-bg:#cbcace"><span>More</span></button>
+      </aside>
+      <div class="drawer-backdrop" id="drawer-backdrop"></div>
+      <aside id="left-drawer" class="left-drawer collapsed" aria-label="서랍 메뉴">
+        <div class="drawer-brand">
+          <div>
+            <div class="brand-title">SUNNY NOTE</div>
+            <div class="brand-sub" data-i18n="brand_sub">아이패드 · 갤럭시탭 노트</div>
+          </div>
+          <button id="drawer-close-btn" class="icon-btn mobile-only" type="button" aria-label="메뉴 닫기">
+            <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+
+        <nav class="drawer-nav" aria-label="노트 분류">
+          <button class="drawer-item active" data-filter="dashboard" type="button">
+            <svg viewBox="0 0 24 24"><path d="M3.5 10.5L12 3.5l8.5 7V20a1 1 0 0 1-1 1h-5.2v-6H9.7v6H4.5a1 1 0 0 1-1-1v-9.5z"/></svg>
+            <span class="drawer-label" data-i18n="nav_dashboard">다이어리 홈</span>
+            <span class="drawer-count" id="count-dashboard">오늘</span>
+          </button>
+          <button class="drawer-item" data-filter="all" type="button">
+            <svg viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+            <span class="drawer-label" data-i18n="nav_all">전체 노트</span>
+            <span class="drawer-count" id="count-all">0</span>
+          </button>
+          <button class="drawer-item" data-filter="schedule" type="button">
+            <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>
+            <span class="drawer-label" data-i18n="nav_schedule">일정 관리</span>
+            <span class="drawer-count" id="count-schedule">0</span>
+          </button>
+          <button class="drawer-item" data-filter="todo" type="button">
+            <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.2 12.2l2.6 2.6 5-5.2"/></svg>
+            <span class="drawer-label" data-i18n="nav_todo">To-Do</span>
+            <span class="drawer-count" id="count-todo">0</span>
+          </button>
+          <button class="drawer-item" data-filter="favorites" type="button">
+            <svg viewBox="0 0 24 24"><path d="M12 3l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.8 6.2 20.9l1.1-6.5-4.7-4.6 6.5-.9L12 3z"/></svg>
+            <span class="drawer-label" data-i18n="nav_favorites">즐겨찾기</span>
+            <span class="drawer-count" id="count-favorites">0</span>
+          </button>
+          <button class="drawer-item" data-filter="recordings" type="button">
+            <svg viewBox="0 0 24 24"><rect x="3" y="5" width="13" height="14" rx="2.5"/><path d="M16 10l5-3v10l-5-3"/></svg>
+            <span class="drawer-label" data-i18n="nav_recordings">BLACK BOX</span>
+            <span class="drawer-count" id="count-recordings">0</span>
+          </button>
+          <div class="drawer-section-head">
+            <span data-i18n="nav_folders">폴더</span>
+            <button id="new-folder-btn" class="mini-text-btn" type="button" data-i18n="nav_new_folder">+ 새 폴더</button>
+          </div>
+          <div id="folder-nav-list" class="folder-nav-list"></div>
+          <div class="drawer-divider"></div>
+          <button class="drawer-item" data-filter="trash" type="button">
+            <svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>
+            <span class="drawer-label" data-i18n="nav_trash">휴지통</span>
+            <span class="drawer-count" id="count-trash">0</span>
+          </button>
+        </nav>
+
+        <div class="drawer-mascot-bare" aria-hidden="true">
+          <img id="drawer-mascot-img" src="../assets/sunny-mascot-full.png" data-default-src="../assets/sunny-mascot-full.png" data-vietjet-src="../assets/sunny-mascot-vietjet.png" alt="SUNNY NOTE 캐릭터" class="drawer-mascot-img">
+        </div>
+
+        <div class="drawer-footer">
+          <button id="home-import-btn" class="secondary-btn wide-btn sm-foot" type="button">
+            <svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>
+            <span data-i18n="btn_import_note">노트 파일 불러오기</span>
+          </button>
+          <button id="open-ai-hub-btn" class="secondary-btn wide-btn sm-foot ai-drawer-btn" type="button">
+            <span class="ai-dot"></span>
+            <span data-i18n="btn_ai_manage">AI 연결 관리</span>
+          </button>
+          <button id="open-install-update-btn" class="secondary-btn wide-btn sm-foot" type="button">
+            <span data-i18n="btn_install_update">앱 설치 · 업데이트</span>
+          </button>
+          <div class="storage-hint" id="storage-status-home" data-i18n="storage_saved">기기 내 자동 저장됨</div>
+        </div>
+      </aside>
+
+      <main class="home-main">
+        <header class="home-header">
+          <div class="home-header-left">
+            <button id="drawer-toggle-btn" class="drawer-toggle-mascot" type="button" title="메뉴 열기/닫기" aria-label="서랍 메뉴 열기">
+              <img id="header-mascot-img" src="../assets/sunny-point-right.png" data-default-src="../assets/sunny-point-right.png" data-vietjet-src="../assets/sunny-vietjet-bust.png" alt="메뉴" class="drawer-toggle-img">
+            </button>
+            <h1 id="current-collection-title" class="collection-title">전체 노트</h1>
+            <span id="current-collection-count" class="collection-pill">0개</span>
+          </div>
+
+          <div class="home-header-actions">
+            <div class="search-box" id="home-search-box">
+              <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+              <input id="note-search-input" type="search" placeholder="노트 제목·내용 검색" data-i18n-placeholder="search_placeholder" autocomplete="off">
+            </div>
+            <select id="note-sort-select" class="compact-select" aria-label="정렬 방식">
+              <option value="updatedDesc" data-i18n="sort_updated">수정일순</option>
+              <option value="createdDesc" data-i18n="sort_created">생성일순</option>
+              <option value="titleAsc" data-i18n="sort_title">제목순</option>
+            </select>
+            <div class="segmented" id="home-layout-seg" role="group" aria-label="보기 형식">
+              <button id="view-grid-btn" class="seg-btn active" type="button" title="격자 보기" aria-label="격자 보기">
+                <svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2"/></svg>
+              </button>
+              <button id="view-list-btn" class="seg-btn" type="button" title="목록 보기" aria-label="목록 보기">
+                <svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>
+              </button>
+            </div>
+            <button id="note-sub-new-btn" class="waterdrop-pill sm" type="button">새 메모</button>
+            <button id="empty-trash-btn" class="danger-btn hidden" type="button" data-i18n="empty_trash">휴지통 비우기</button>
+          </div>
+        </header>
+
+        <div id="trash-banner" class="info-banner hidden">
+          <span>휴지통의 노트는 복원하거나 영구 삭제할 수 있습니다.</span>
+        </div>
+
+        <!-- V32 Todo Tab: Left-Edge Diary Paper + Crystal Liquid Glass + 3D Glass Ao Dai Mascot -->
+        <section id="home-dashboard-pane" class="home-dashboard-pane diary-todo-pane" aria-label="오늘 할 일 홈">
+          <div class="diary-page-inner">
+            <div class="todo-utility-bar">
+              <div class="todo-util-left">
+                <button id="todo-mic-quick-btn" type="button" class="lg-shell lg-btn-icon mic-inline-btn" data-dictate-for="brief-todo-input" title="음성 입력" aria-label="음성 입력">
+                  <span class="lg-white lg-icon-in"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3.5" width="6" height="10.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></span>
+                </button>
+                <button id="open-pomodoro-btn" type="button" class="lg-shell lg-btn-icon" title="집중 타이머" aria-label="집중 타이머">
+                  <span class="lg-white lg-icon-in"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.2 1.8M9.5 3h5"/></svg></span>
+                </button>
+                <button id="open-join-share-btn" type="button" class="lg-shell lg-btn-pill" title="공유 코드 받기">
+                  <span class="lg-white lg-pill-in"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.4 10.8l7.2-4M8.4 13.2l7.2 4"/></svg><span>공유</span></span>
+                </button>
+              </div>
+              <div class="todo-util-right">
+                <div class="lg-shell lg-seg-shell" id="todo-layout-seg" role="group" aria-label="할 일 보기 방식">
+                  <button type="button" class="lg-seg-btn active" data-todolayout="list">목록</button>
+                  <button type="button" class="lg-seg-btn" data-todolayout="cards">카드</button>
+                </div>
+                <button id="todo-account-pill-btn" type="button" class="lg-shell lg-btn-pill" title="계정 로그인 · 모든 기기 자동 동기화">
+                  <span class="lg-white lg-pill-in"><span id="todo-account-dot" class="acc-dot"></span><span id="todo-account-label">로그인</span></span>
+                </button>
+              </div>
+            </div>
+
+            <div class="diary-hero-row">
+              <div class="diary-hero-left">
+                <div id="brief-year-month" class="diary-ym">Dec.2026</div>
+                <div class="diary-date-row">
+                  <h1 id="brief-date-label" class="diary-serif-big">28.Mon</h1>
+                  <span class="diary-today-tag">TODAY</span>
+                </div>
+                <div class="diary-accent-rule"><span></span></div>
+              </div>
+              <div id="todo-mascot-wrap" class="diary-mascot-wrap">
+                <img id="brief-mascot-img" src="../assets/sunny-glass-aodai.png" alt="SUNNY" class="diary-glass-mascot">
+              </div>
+            </div>
+
+            <div id="brief-box-wrap" class="lg-shell lg-brief-shell">
+              <div class="lg-white lg-brief-in">
+                <div class="brief-one-line-row">
+                  <span id="brief-compact-text" class="brief-compact-text">오늘 브리핑 확인 중</span>
+                  <div class="brief-head-pills">
+                    <button id="brief-expand-btn" type="button" class="brief-plain-link" aria-label="자세히">보기</button>
+                    <button id="brief-tts-btn" type="button" class="lg-dark lg-mini-btn" data-i18n="brief_listen">듣기</button>
+                  </div>
+                </div>
+                <div id="brief-expand-body" class="brief-expand-body hidden">
+                  <div id="brief-summary-text" class="brief-summary-text brief-summary-blocks"></div>
+                  <button id="brief-fx-advice" type="button" class="brief-fx-advice hidden" title="눌러서 환율 · 투자 자세히 보기"></button>
+                  <div id="brief-sub-hint" class="brief-sub-hint"></div>
+                </div>
+              </div>
+            </div>
+
+            <div id="brief-shared-banner" class="shared-strip hidden"></div>
+
+            <div class="brief-agenda-section">
+              <div id="brief-lines-list" class="brief-lines-list layout-list" aria-live="polite"></div>
+              <form id="brief-todo-form" class="lg-shell lg-input-shell">
+                <div class="lg-white lg-input-in">
+                  <input id="brief-todo-input" type="text" class="diary-quick-input" placeholder="새 할 일을 적고 엔터 또는 음성 입력">
+                  <input id="brief-todo-alarm-time" type="time" class="diary-alarm-mini-time" title="알람 시각" aria-label="알람 시각">
+                  <button type="button" class="diary-inline-icon-btn mic-inline-btn" data-dictate-for="brief-todo-input" title="음성으로 바로 추가" aria-label="음성으로 바로 추가">
+                    <svg class="mic-dictate-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 10.5a6.5 6.5 0 0 0 13 0M12 17v4"/></svg>
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <!-- V33 #158: 5 identical-diameter circular bottom thumb buttons (일정 · 메모 · 영상 · 음성 · +) -->
+            <div id="todo-bottom-circle-dock" class="todo-bottom-circle-dock" aria-label="바로 실행 및 비상 채증">
+              <button id="instant-sch-btn" type="button" class="lg-shell todo-circle-btn" aria-label="일정"><span class="lg-white todo-circle-core"><span id="instant-sch-label">일정</span></span></button>
+              <button id="new-note-btn" type="button" class="lg-shell todo-circle-btn" aria-label="메모"><span class="lg-white todo-circle-core"><span id="instant-note-label">메모</span></span></button>
+              <button id="quick-video-btn" type="button" class="lg-shell todo-circle-btn emergency-rec-btn" aria-label="원터치 즉시 영상 녹화"><span class="lg-white todo-circle-core"><span id="quick-video-label">영상</span></span></button>
+              <button id="quick-record-btn" type="button" class="lg-shell todo-circle-btn emergency-rec-btn" aria-label="원터치 즉시 음성 녹음"><span class="lg-white todo-circle-core"><span id="quick-rec-label">음성</span></span></button>
+              <button id="todo-fab-add-btn" type="button" class="lg-shell todo-circle-btn diary-fab-inline" aria-label="새 할 일 · 일정 추가">
+                <span class="lg-dark todo-circle-core"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Split Home Body: NOTE tab (notes only) & MEETING VIDEO / MEETING VOICE tabs -->
+        <div id="home-split-body" class="home-split-body hidden">
+          <section id="home-notes-pane" class="home-notes-pane" aria-label="노트 구역">
+            <div class="diary-notes-top">
+              <div>
+                <div id="notes-serif-sub" class="diary-ym">Pages</div>
+                <h2 class="diary-serif-big">Notes</h2>
+              </div>
+              <button id="note-fab-add-btn" type="button" class="lg-shell lg-btn-pill"><span class="lg-dark lg-pill-in">+ 새 메모</span></button>
+            </div>
+            <div class="note-filter-bar-row">
+              <div id="note-inline-filters" class="note-inline-filters" aria-label="노트 분류"></div>
+              <button id="note-tree-fold-all-btn" type="button" class="note-fold-all-btn">▾ 전체 접기</button>
+            </div>
+            <div id="notes-pane-head" class="pane-subhead hidden">
+              <strong data-i18n="notes_section">노트</strong>
+              <span id="notes-pane-count" class="collection-pill">0개</span>
+            </div>
+            <div id="notes-container" class="notes-grid" aria-live="polite"></div>
+            <div id="notes-empty" class="empty-state hidden">
+              <div class="empty-icon">
+                <svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>
+              </div>
+              <div class="empty-title" id="empty-title">아직 노트가 없습니다</div>
+              <div class="empty-sub" id="empty-sub">오른쪽 위 ‘새 노트’를 눌러 바로 타이핑과 필기를 시작해 보세요.</div>
+            </div>
+          </section>
+
+          <section id="home-recordings-section" class="home-recordings-section" aria-label="녹음 · 영상 목록">
+            <div class="rec-serif-header">
+              <div>
+                <div class="diary-ym">Always ready</div>
+                <h2 id="rec-section-heading" class="diary-serif-big" data-i18n="recordings_section">Black Box</h2>
+              </div>
+              <div class="rec-section-actions">
+                <span id="rec-section-count" class="collection-pill">0개</span>
+                <button id="rec-guide-btn" class="lg-shell lg-btn-pill" type="button"><span class="lg-white lg-pill-in" data-i18n="rec_guide">녹음 안내</span></button>
+                <button id="upload-audio-btn" class="lg-shell lg-btn-pill" type="button"><span class="lg-white lg-pill-in" data-i18n="rec_import">파일 가져오기</span></button>
+              </div>
+            </div>
+            <div id="home-recordings-list" class="home-recordings-list"></div>
+            <div id="home-recordings-empty" class="rec-empty-hint hidden" data-i18n="rec_empty">아직 저장된 파일이 없습니다. 아래 버튼으로 바로 시작하세요.</div>
+            <div class="rec-bottom-dock">
+              <div class="lg-shell lg-seg-shell rec-mode-seg" role="group" aria-label="녹화 모드">
+                <button id="rec-mode-audio-btn" type="button" class="lg-seg-btn active">음성 녹음</button>
+                <button id="rec-mode-video-btn" type="button" class="lg-seg-btn">배면 영상</button>
+              </div>
+              <button id="rec-sub-action-btn" class="lg-shell rec-ruby-shell" type="button" aria-label="녹음 · 영상 시작">
+                <span id="rec-ruby-core" class="rec-ruby-core"></span>
+              </button>
+              <span id="rec-ruby-label" class="rec-ruby-label">음성 녹음 시작</span>
+            </div>
+          </section>
+        </div>
+
+        <!-- Schedule & VJ Crew Roster Pane (#86 #87: TODAY / 주간 / 월간 / TASK + SYNC) -->
+        <section id="home-schedule-pane" class="home-schedule-pane hidden" aria-label="일정 관리">
+          <div class="diary-hero-row compact">
+            <div class="diary-hero-left">
+              <div id="cal-serif-year" class="diary-ym">2026</div>
+              <h2 id="cal-serif-month" class="diary-serif-big">December</h2>
+            </div>
+            <div id="cal-mascot-wrap" class="diary-mascot-wrap cal-mascot-sm">
+              <img id="cal-mascot-img" src="../assets/sunny-glass-vietjet.png" alt="SUNNY Vietjet" class="diary-glass-mascot">
+            </div>
+          </div>
+          <div class="skd-unified-bar">
+            <div class="lg-shell lg-seg-shell wide" role="group" aria-label="일정 보기">
+              <button type="button" class="lg-seg-btn active" data-skdview="month">월간</button>
+              <button type="button" class="lg-seg-btn" data-skdview="week">주간</button>
+              <button type="button" class="lg-seg-btn" data-skdview="today">일간</button>
+              <button type="button" class="lg-seg-btn" data-skdview="task">할 일</button>
+            </div>
+            <div class="skd-unified-right">
+              <button id="skd-share-roster-btn" type="button" class="lg-shell lg-btn-pill"><span class="lg-white lg-pill-in">엄마 근무표 공유</span></button>
+              <button id="skd-sync-btn" type="button" class="lg-shell lg-btn-pill skd-sync-open-btn"><span class="lg-white lg-pill-in">외부 연동</span></button>
+            </div>
+          </div>
+          <div class="sch-month-bar">
+            <button id="sch-back-prev-btn" class="waterdrop-pill sm hidden" type="button">← 뒤로</button>
+            <button id="sch-prev-month-btn" class="icon-btn sm" type="button" aria-label="이전">‹</button>
+            <strong id="sch-month-label" class="sch-month-label">2026년 12월</strong>
+            <button id="sch-next-month-btn" class="icon-btn sm" type="button" aria-label="다음">›</button>
+            <button id="sch-year-toggle-btn" class="chip-action-btn" type="button">년간</button>
+          </div>
+
+          <div id="sch-body-grid" class="sch-body-grid mode-integrated">
+            <div class="sch-calendar-card">
+              <div id="sch-dow-row" class="sch-dow-row"></div>
+              <div id="sch-days-grid" class="sch-days-grid"></div>
+            </div>
+            <div id="sch-month-list-wrap" class="sch-month-list-wrap hidden"></div>
+            <div id="sch-day-summary-wrap" class="sch-day-summary-wrap hidden"></div>
+          </div>
+          <button id="skd-add-event-top-btn" type="button" class="lg-shell diary-fab skd-add-event-btn" aria-label="일정 · 근무 추가">
+            <span class="lg-prism diary-fab-core"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>
+          </button>
+        </section>
+
+        <!-- Dedicated TASK / To-Do Pane (#86: unified under SKD. ->TASK) -->
+        <section id="home-todo-pane" class="home-todo-pane hidden" aria-label="TASK 할 일 목록">
+          <div class="skd-unified-bar" style="margin-bottom:10px;">
+            <div class="skd-view-tabs" role="group" aria-label="일정 보기">
+              <button type="button" class="skd-view-btn" data-skdview="today">TODAY</button>
+              <button type="button" class="skd-view-btn" data-skdview="week">주간</button>
+              <button type="button" class="skd-view-btn" data-skdview="month">월간</button>
+              <button type="button" class="skd-view-btn active" data-skdview="task">TASK</button>
+            </div>
+            <div class="skd-unified-right">
+              <button type="button" class="waterdrop-pill sm skd-add-event-btn">일정 추가</button>
+              <button type="button" class="waterdrop-pill sm skd-sync-open-btn">SYNC</button>
+            </div>
+          </div>
+          <form id="todo-quick-add-form" class="todo-add-bar">
+            <input id="todo-quick-text" type="text" class="field-input" placeholder="일정 · 할 일을 적고 엔터 또는 음성으로 바로 추가">
+            <button type="button" class="waterdrop-pill sm mic-inline-btn icon-mic-btn" data-dictate-for="todo-quick-text" title="음성으로 바로 추가" aria-label="음성으로 바로 추가"><svg class="mic-dictate-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 10.5a6.5 6.5 0 0 0 13 0M12 17v4"/></svg></button>
+            <input id="todo-quick-date" type="date" class="field-input todo-date-input" aria-label="기한 날짜">
+          </form>
+          <div class="todo-columns">
+            <div class="todo-col">
+              <div class="todo-col-head"><span data-i18n="todo_col_today">오늘 할 일</span><span id="todo-cnt-today" class="collection-pill">0</span></div>
+              <div id="todo-list-today" class="todo-col-list"></div>
+            </div>
+            <div class="todo-col">
+              <div class="todo-col-head"><span data-i18n="todo_col_notes">노트에서 모인 할 일</span><span id="todo-cnt-notes" class="collection-pill">0</span></div>
+              <div id="todo-list-notes" class="todo-col-list"></div>
+            </div>
+            <div class="todo-col">
+              <div class="todo-col-head"><span data-i18n="todo_col_upcoming">예정됨</span><span id="todo-cnt-upcoming" class="collection-pill">0</span></div>
+              <div id="todo-list-upcoming" class="todo-col-list"></div>
+            </div>
+            <div class="todo-col">
+              <div class="todo-col-head"><span data-i18n="todo_col_done">완료됨</span><span id="todo-cnt-done" class="collection-pill">0</span></div>
+              <div id="todo-list-done" class="todo-col-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- V23 INFO Hub: FX Investment, Flight Tracking, Multi-Currency Expense Ledger, Daughter Calorie Tracker (#97 ~ #100) -->
+        <section id="home-info-pane" class="home-info-pane hidden" aria-label="INFO 생활 정보">
+          <div class="more-top-head">
+            <div>
+              <div class="diary-ym">Family &amp; Life</div>
+              <h2 class="diary-serif-big">Info</h2>
+            </div>
+            <button id="more-switch-settings-btn" type="button" class="lg-shell lg-btn-pill"><span class="lg-white lg-pill-in">설정</span></button>
+          </div>
+          <div class="lg-shell lg-seg-shell full info-subtab-bar" role="tablist" aria-label="INFO 세부 메뉴">
+            <button type="button" class="lg-seg-btn info-subtab-btn active" data-infotab="fx" role="tab">환율 · 투자</button>
+            <button type="button" class="lg-seg-btn info-subtab-btn" data-infotab="flight" role="tab">항공편</button>
+            <button type="button" class="lg-seg-btn info-subtab-btn" data-infotab="expense" role="tab">가계부</button>
+            <button type="button" class="lg-seg-btn info-subtab-btn" data-infotab="calorie" role="tab">영양관리</button>
+          </div>
+
+          <!-- ① 환율 · 투자 (#97 #98) -->
+          <div id="info-panel-fx" class="info-panel">
+            <div id="info-fx-advice-card" class="info-fx-advice-card">
+              <div class="info-card-head">
+                <div class="info-fx-badge-wrap">
+                  <span id="info-fx-signal-badge" class="info-signal-badge">환율 확인 중</span>
+                  <span id="info-fx-updated" class="muted-small"></span>
+                </div>
+                <button id="info-fx-refresh-btn" type="button" class="waterdrop-pill sm">새로고침</button>
+              </div>
+              <p id="info-fx-advice-text" class="info-fx-advice-text">실시간 환율과 최근 한 달 흐름을 불러오는 중입니다...</p>
+              <div id="info-fx-advice-detail" class="muted-small"></div>
+            </div>
+
+            <div class="info-fx-grid">
+              <div class="info-fx-card">
+                <div class="info-fx-pair">원 / 달러 (1 USD)</div>
+                <div id="fx-val-usdkrw" class="info-fx-value">- 원</div>
+                <div id="fx-stat-usdkrw" class="info-fx-sub">최근 30일 불러오는 중</div>
+              </div>
+              <div class="info-fx-card">
+                <div class="info-fx-pair">원 / 타이바트 (1 THB)</div>
+                <div id="fx-val-thbkrw" class="info-fx-value">- 원</div>
+                <div id="fx-stat-thbkrw" class="info-fx-sub">최근 30일 불러오는 중</div>
+              </div>
+              <div class="info-fx-card">
+                <div class="info-fx-pair">원 / 베트남동 (100 VND)</div>
+                <div id="fx-val-vndkrw" class="info-fx-value">- 원</div>
+                <div id="fx-stat-vndkrw" class="info-fx-sub">최근 30일 불러오는 중</div>
+              </div>
+              <div class="info-fx-card">
+                <div class="info-fx-pair">베트남동 / 달러 (1 USD)</div>
+                <div id="fx-val-usdvnd" class="info-fx-value">- 동</div>
+                <div id="fx-stat-usdvnd" class="info-fx-sub">최근 30일 불러오는 중</div>
+              </div>
+            </div>
+
+            <div class="info-section-card">
+              <div class="info-card-head">
+                <strong>4개 통화 동시 환산기 (원 · 달러 · 동 · 바트)</strong>
+              </div>
+              <div class="info-calc-grid">
+                <label class="info-calc-field">
+                  <span>한국 원 (KRW)</span>
+                  <input id="fx-calc-krw" type="number" inputmode="decimal" class="field-input" placeholder="0">
+                </label>
+                <label class="info-calc-field">
+                  <span>미국 달러 (USD)</span>
+                  <input id="fx-calc-usd" type="number" inputmode="decimal" class="field-input" placeholder="100">
+                </label>
+                <label class="info-calc-field">
+                  <span>베트남동 (VND)</span>
+                  <input id="fx-calc-vnd" type="number" inputmode="decimal" class="field-input" placeholder="0">
+                </label>
+                <label class="info-calc-field">
+                  <span>타이바트 (THB)</span>
+                  <input id="fx-calc-thb" type="number" inputmode="decimal" class="field-input" placeholder="0">
+                </label>
+              </div>
+            </div>
+
+            <div class="info-section-card">
+              <div class="info-card-head">
+                <strong>내 달러 매수 · 매도 기준가 설정 (브리핑 자동 반영)</strong>
+              </div>
+              <div class="info-target-grid">
+                <label class="info-calc-field">
+                  <span>달러 매수 목표 (원 이하)</span>
+                  <input id="fx-target-buy-krw" type="number" inputmode="numeric" class="field-input" placeholder="예: 1320 (0이면 자동)">
+                </label>
+                <label class="info-calc-field">
+                  <span>달러 매도 목표 (원 이상)</span>
+                  <input id="fx-target-sell-krw" type="number" inputmode="numeric" class="field-input" placeholder="예: 1380 (0이면 자동)">
+                </label>
+                <button id="fx-target-save-btn" type="button" class="waterdrop-pill info-target-save-btn">기준 저장</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ② 항공편 추적 (#99) -->
+          <div id="info-panel-flight" class="info-panel hidden">
+            <div class="info-section-card">
+              <div class="info-card-head">
+                <strong>일정에 등록된 비행편 (눌러서 바로 추적)</strong>
+              </div>
+              <div id="info-flight-skd-list" class="info-flight-skd-list"></div>
+            </div>
+
+            <div class="info-section-card">
+              <div class="info-card-head">
+                <strong>항공편 실시간 위치 조회</strong>
+              </div>
+              <form id="info-flight-form" class="info-flight-search-row">
+                <input id="info-flight-input" type="text" class="field-input" placeholder="편명 입력 — 숫자만 치면 VJ 기본, 타 항공사 KE683·VN416·TG561 가능" maxlength="12" autocomplete="off">
+                <button id="info-flight-track-btn" type="submit" class="waterdrop-pill">실시간 조회</button>
+              </form>
+              <div id="info-flight-route-tabs" class="info-route-tabs" aria-label="5대 주요 이용 항로"></div>
+              <div id="info-flight-quick-chips" class="info-quick-chips"></div>
+              <div id="info-flight-result" class="info-flight-result hidden"></div>
+            </div>
+          </div>
+
+          <!-- ③ 지출 관리 가계부 (#100-A) -->
+          <div id="info-panel-expense" class="info-panel hidden">
+            <div class="info-exp-summary">
+              <div class="info-exp-sum-card">
+                <div class="info-fx-pair">오늘 지출 (원화 환산)</div>
+                <div id="exp-today-krw" class="info-fx-value">0 원</div>
+              </div>
+              <div class="info-exp-sum-card main">
+                <div class="info-card-head" style="margin-bottom:2px;">
+                  <span class="info-fx-pair" id="exp-month-title">이번 달 총 지출 (원화 환산)</span>
+                  <div class="info-month-nav">
+                    <button id="exp-prev-month-btn" type="button" class="icon-btn sm" aria-label="이전 달">‹</button>
+                    <button id="exp-next-month-btn" type="button" class="icon-btn sm" aria-label="다음 달">›</button>
+                  </div>
+                </div>
+                <div id="exp-month-krw" class="info-fx-value">0 원</div>
+                <div id="exp-currency-breakdown" class="info-fx-sub">통화별 합계 없음</div>
+              </div>
+            </div>
+
+            <div id="exp-ocr-card" class="info-section-card exp-ocr-card">
+              <div class="info-card-head"><strong>영수증 · 카드 문자 자동 인식</strong><span class="muted-small">사진 지우며 안전 처리</span></div>
+              <div class="exp-ocr-btn-row">
+                <button id="exp-ocr-camera-btn" type="button" class="lg-shell lg-btn-pill"><span class="lg-dark lg-pill-in">영수증 촬영</span></button>
+                <button id="exp-ocr-upload-btn" type="button" class="lg-shell lg-btn-pill"><span class="lg-white lg-pill-in">카드문자 · 캡처 올리기</span></button>
+                <button id="exp-ocr-paste-btn" type="button" class="lg-shell lg-btn-pill"><span class="lg-white lg-pill-in">결제 문자 붙여넣기</span></button>
+              </div>
+              <input id="exp-camera-input" type="file" accept="image/*" capture="environment" class="hidden">
+              <input id="exp-gallery-input" type="file" accept="image/*" multiple class="hidden">
+              <div id="exp-ocr-paste-box" class="exp-ocr-paste-box hidden">
+                <textarea id="exp-ocr-paste-text" class="field-textarea sm" rows="3" placeholder="예: [Web발신] 신한카드 승인 12/29 12:30 38,500원 일시불 스타벅스역삼점 누적 842,000원"></textarea>
+                <button id="exp-ocr-paste-submit" type="button" class="lg-shell lg-btn-pill"><span class="lg-dark lg-pill-in center">분석 후 자동 입력</span></button>
+              </div>
+              <div id="exp-ocr-result-banner" class="exp-ocr-result-banner hidden"></div>
+            </div>
+
+            <form id="info-expense-form" class="info-section-card info-form-stack">
+              <div class="info-card-head"><strong>지출 내역 빠르게 기록</strong></div>
+              <div class="form-row-2">
+                <input id="exp-date-input" type="date" class="field-input" aria-label="지출 날짜">
+                <select id="exp-cat-select" class="field-input" aria-label="지출 항목"></select>
+              </div>
+              <div class="form-row-2">
+                <select id="exp-cur-select" class="field-input" aria-label="통화">
+                  <option value="KRW">KRW (한국 원)</option>
+                  <option value="VND">VND (베트남동)</option>
+                  <option value="USD">USD (미국 달러)</option>
+                  <option value="THB">THB (타이바트)</option>
+                </select>
+                <input id="exp-amt-input" type="number" inputmode="decimal" step="any" class="field-input" placeholder="금액 입력">
+              </div>
+              <div class="inline-lookup-row info-inline-wrap">
+                <input id="exp-memo-input" type="text" class="field-input" placeholder="내용 메모 (예: 가족 저녁 쌀국수, 딸 간식)">
+                <button type="button" class="waterdrop-pill sm mic-inline-btn icon-mic-btn" data-dictate-for="exp-memo-input" title="말로 받아적기" aria-label="말로 받아적기"><svg class="mic-dictate-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 10.5a6.5 6.5 0 0 0 13 0M12 17v4"/></svg></button>
+                <button type="submit" class="waterdrop-pill">지출 기록</button>
+              </div>
+            </form>
+
+            <div class="info-section-card">
+              <div class="info-card-head"><strong>이번 달 항목별 비중</strong></div>
+              <div id="exp-cat-bars" class="exp-cat-bars"></div>
+            </div>
+
+            <div class="info-section-card">
+              <div class="info-card-head">
+                <strong>지출 목록</strong>
+                <span id="exp-list-count" class="collection-pill">0건</span>
+              </div>
+              <div id="exp-list" class="info-record-list"></div>
+            </div>
+          </div>
+
+          <!-- ④ 영양관리 (#149: 2 clean blocks — Daily Summary Card + 4-Meal Diary Table) -->
+          <div id="info-panel-calorie" class="info-panel hidden">
+            <div class="nutri-top-pills">
+              <button id="nutri-share-btn" type="button" class="lg-shell lg-btn-pill"><span class="lg-white lg-pill-in">식단 공유</span></button>
+              <button id="nutri-profile-pill-btn" type="button" class="lg-shell lg-btn-pill"><span class="lg-white lg-pill-in" id="nutri-profile-pill-label">신체 기준 입력</span></button>
+            </div>
+
+            <div class="lg-shell lg-card-shell">
+              <div class="lg-card-in nutri-summary-card">
+                <div class="nutri-date-row">
+                  <div class="info-month-nav">
+                    <button id="cal-prev-day-btn" type="button" class="icon-btn sm" aria-label="이전 날짜">‹</button>
+                    <strong id="cal-date-label">오늘</strong>
+                    <button id="cal-next-day-btn" type="button" class="icon-btn sm" aria-label="다음 날짜">›</button>
+                  </div>
+                  <span id="nutri-bmi-badge" class="nutri-bmi-badge none">신체 기준 미입력</span>
+                </div>
+                <div class="nutri-kcal-headline">
+                  <span id="cal-total-num" class="diary-serif-kcal">0</span>
+                  <span id="cal-goal-denom" class="nutri-goal-denom">/ 1,800 kcal</span>
+                  <span id="cal-pct-badge" class="nutri-pct-val">0%</span>
+                </div>
+                <div class="cal-progress-track">
+                  <div id="cal-progress-fill" class="cal-progress-fill" style="width:0%;"></div>
+                </div>
+                <div id="cal-progress-text" class="sr-only"></div>
+                <div id="nutri-balance-pills" class="nutri-balance-3col"></div>
+                <div id="nutri-daily-advice" class="nutri-advice-line"></div>
+                <div id="nutri-reco-chips" class="nutri-reco-chips"></div>
+              </div>
+            </div>
+
+            <div class="lg-shell lg-card-shell">
+              <div class="lg-card-in nutri-diary-table">
+                <div class="nutri-table-head">
+                  <strong id="cal-log-heading">오늘 먹은 기록</strong>
+                  <span id="cal-log-count" class="collection-pill">0건</span>
+                </div>
+                <div id="nutri-four-meal-table" class="nutri-four-meal-table"></div>
+                <div id="cal-log-list" class="hidden"></div>
+              </div>
+            </div>
+
+            <button id="nutri-fab-add-btn" type="button" class="lg-shell diary-fab" aria-label="식단 추가">
+              <span class="lg-dark diary-fab-core"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>
+            </button>
+          </div>
+        </section>
+
+        <!-- V32 Inline Settings, Account Sync & Sharing Pane (More ->Settings) -->
+        <section id="home-settings-pane" class="home-settings-pane hidden" aria-label="설정">
+          <div class="more-top-head">
+            <div>
+              <div class="diary-ym">Preferences</div>
+              <h2 class="diary-serif-big">Settings</h2>
+            </div>
+            <button id="more-switch-info-btn" type="button" class="lg-shell lg-btn-pill"><span class="lg-white lg-pill-in">Info</span></button>
+          </div>
+
+          <div class="lg-shell lg-card-shell">
+            <div class="lg-card-in set-card-pad">
+              <div class="set-card-head">
+                <strong>계정 로그인 · 모든 기기 자동 동기화</strong>
+                <span id="auth-status-badge" class="nutri-bmi-badge none">비로그인</span>
+              </div>
+              <div id="auth-logged-out-box" class="set-form-stack">
+                <div class="muted-small">같은 이메일(구글 주소)로 로그인한 내 모든 기기가 자동으로 동기화됩니다. 가족 각자의 개인 글은 절대 섞이지 않습니다.</div>
+                <input id="auth-email-input" type="email" class="field-input" placeholder="구글 이메일 주소 (예: name@gmail.com)" autocomplete="email">
+                <input id="auth-password-input" type="password" class="field-input" placeholder="비밀번호 (4자 이상)" autocomplete="current-password">
+                <input id="auth-name-input" type="text" class="field-input" placeholder="표시 이름 (선택)">
+                <button id="auth-email-submit-btn" type="button" class="lg-shell lg-btn-pill full"><span class="lg-dark lg-pill-in center">이메일로 로그인 · 자동 가입</span></button>
+                <div class="set-google-row">
+                  <input id="auth-google-cid-input" type="text" class="field-input sm" placeholder="Google 무료 앱 등록 번호 (선택)">
+                  <button id="auth-google-btn" type="button" class="lg-shell lg-btn-pill"><span class="lg-white lg-pill-in">Google 공식 로그인</span></button>
+                </div>
+              </div>
+              <div id="auth-logged-in-box" class="set-form-stack hidden">
+                <div class="auth-user-row">
+                  <div id="auth-user-avatar" class="auth-user-avatar">S</div>
+                  <div class="auth-user-meta">
+                    <strong id="auth-user-name">User</strong>
+                    <span id="auth-user-email" class="muted-small">user@gmail.com</span>
+                    <span id="auth-sync-time" class="muted-small">동기화 대기</span>
+                  </div>
+                </div>
+                <div class="set-btn-row-2">
+                  <button id="auth-sync-now-btn" type="button" class="lg-shell lg-btn-pill"><span class="lg-dark lg-pill-in center">지금 동기화</span></button>
+                  <button id="auth-logout-btn" type="button" class="lg-shell lg-btn-pill"><span class="lg-white lg-pill-in center">로그아웃</span></button>
+                </div>
+              </div>
+              <div id="auth-feedback-msg" class="muted-small"></div>
+            </div>
+          </div>
+
+          <div class="lg-shell lg-card-shell">
+            <div class="lg-card-in set-card-pad">
+              <div class="set-card-head">
+                <strong>가족 · 친구 공유 관리</strong>
+                <button id="set-join-share-btn" type="button" class="lg-shell lg-btn-pill"><span class="lg-white lg-pill-in">공유 코드 받기</span></button>
+              </div>
+              <div class="set-share-sub">받은 공유 항목</div>
+              <div id="set-incoming-shares" class="set-share-list"><div class="muted-small">아직 받은 공유 항목이 없습니다.</div></div>
+              <div class="set-share-sub" style="margin-top:10px;">내가 공유 중인 항목</div>
+              <div id="set-outgoing-shares" class="set-share-list"><div class="muted-small">아직 공유 중인 항목이 없습니다.</div></div>
+            </div>
+          </div>
+
+          <div class="lg-shell lg-card-shell">
+            <div class="lg-card-in set-list-pad">
+              <div class="set-list-row">
+                <span>3D 유리 캐릭터 표시</span>
+                <button id="pref-mascot-switch" type="button" class="lg-sw-shell" role="switch" aria-checked="true"><span class="lg-sw-track"><span class="lg-sw-knob"></span></span></button>
+              </div>
+              <div class="set-list-row">
+                <span>첫 화면 한 줄 브리핑</span>
+                <button id="pref-brief-switch" type="button" class="lg-sw-shell" role="switch" aria-checked="true"><span class="lg-sw-track"><span class="lg-sw-knob"></span></span></button>
+              </div>
+              <button id="pref-tabside-btn" type="button" class="set-list-row clickable">
+                <span>다이어리 탭 위치</span>
+                <span id="pref-tabside-label" class="set-row-val">왼쪽 탭 ›</span>
+              </button>
+              <button id="set-open-lang-btn" type="button" class="set-list-row clickable">
+                <span>언어 통합 설정</span>
+                <span id="set-cur-lang-label" class="set-row-val">한국어 ›</span>
+              </button>
+              <button id="set-open-update-btn" type="button" class="set-list-row clickable">
+                <span>최신 버전 확인 · 무삭제 즉시 업데이트</span>
+                <span id="set-cur-ver-label" class="set-row-val">v33.0.0 ›</span>
+              </button>
+              <button id="set-gcal-sync-btn" type="button" class="set-list-row clickable">
+                <span>구글 캘린더 지금 연동</span>
+                <span id="set-gcal-status-label" class="set-row-val">대기 ›</span>
+              </button>
+              <button id="set-gcal-guide-btn" type="button" class="set-list-row clickable">
+                <span>구글 무료 앱 등록 번호 발급 안내</span>
+                <span class="set-row-val">보기 ›</span>
+              </button>
+              <div id="set-gcal-guide-box" class="set-inline-guide hidden">
+                <div>1. 컴퓨터에서 Google Cloud 관리 페이지(console.cloud.google.com)에 아빠 구글 계정으로 로그인합니다.</div>
+                <div>2. 새 프로젝트(SUNNY NOTE) 생성 후 왼쪽 <strong>API 및 서비스 → 라이브러리</strong>에서 <strong>Google Calendar API</strong>를 사용으로 켭니다.</div>
+                <div>3. <strong>OAuth 동의 화면</strong>에 가족 이메일(아빠·엄마·딸)을 추가합니다.</div>
+                <div>4. <strong>사용자 인증 정보 → OAuth 클라이언트 ID (웹 애플리케이션)</strong>에서 현재 수첩 주소를 등록해 발급된 번호를 위 칸에 한 번만 저장하면 모든 기기가 자동 공유합니다.</div>
+              </div>
+              <button id="set-data-retention-btn" type="button" class="set-list-row clickable">
+                <span>앱 초기화 · 재설치 자료 관리</span>
+                <span class="set-row-val">선택 ›</span>
+              </button>
+              <button id="set-open-files-btn" type="button" class="set-list-row clickable">
+                <span>파일 등록 · 백업 · AI 연결</span>
+                <span class="set-row-val">열기 ›</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="lg-shell lg-card-shell">
+            <div class="lg-card-in set-mascot-showcase">
+              <img src="../assets/sunny-glass-aodai.png" alt="Sunny Ao Dai" class="showcase-mascot">
+              <img src="../assets/sunny-glass-vietjet.png" alt="Sunny Vietjet" class="showcase-mascot">
+            </div>
+          </div>
+        </section>
+
+        <!-- V33 #159 / #161 Study Pane (4 Languages + 건축기사 구조역학 + NotebookLM Zone + Local Textbooks) -->
+        <section id="home-study-pane" class="home-study-pane hidden" aria-label="학습">
+          <div class="more-top-head">
+            <div>
+              <div class="diary-ym">Study & NotebookLM</div>
+              <h2 class="diary-serif-big">학습</h2>
+            </div>
+            <button id="study-add-file-btn" type="button" class="lg-shell lg-btn-pill"><span class="lg-white lg-pill-in">내 휴대폰 교재 파일 추가</span></button>
+          </div>
+          <input id="study-local-file-input" type="file" accept=".pdf,.txt,.md,.doc,.docx,.ppt,.pptx,.png,.jpg,.jpeg,.webp" multiple class="hidden">
+          <div id="study-subject-pills" class="study-subject-pills" role="tablist" aria-label="학습 과목"></div>
+          <div class="lg-shell lg-card-shell">
+            <div class="lg-card-in study-nlm-card">
+              <div class="set-card-head">
+                <strong id="study-zone-title">학습자료존</strong>
+                <div id="study-card-more-slot"></div>
+              </div>
+              <div id="study-zone-desc" class="muted-small">NotebookLM 학습 세션 또는 교재 문서를 바로 열거나 휴대폰 교재 파일을 연결해 학습할 수 있습니다.</div>
+              <div class="study-nlm-actions">
+                <a id="study-open-nlm-link" class="lg-shell lg-btn-pill" href="https://notebook.google.com/notebook/e5c2b4d4-b794-4f61-bf8f-637c3cc3c49b" target="_blank" rel="noopener"><span class="lg-dark lg-pill-in">NotebookLM 학습존 열기</span></a>
+                <a id="study-open-doc-link" class="lg-shell lg-btn-pill hidden" href="#" target="_blank" rel="noopener"><span class="lg-white lg-pill-in">교재 원본 문서 열기</span></a>
+              </div>
+              <div id="study-local-files-list" class="study-local-files-list"></div>
+            </div>
+          </div>
+          <div id="study-mode-tabs" class="study-mode-tabs" role="tablist" aria-label="학습 유형"></div>
+          <div id="study-content-area" class="study-content-area"></div>
+        </section>
+
+        <!-- V33 #160 Category Pane (Default 5 + User Added + Cross-Screen Synced) -->
+        <section id="home-category-pane" class="home-category-pane hidden" aria-label="범주 목록">
+          <div class="more-top-head">
+            <div>
+              <div class="diary-ym">Unified Categories</div>
+              <h2 class="diary-serif-big">범주</h2>
+            </div>
+            <span id="cat-total-badge" class="collection-pill">5개</span>
+          </div>
+          <div class="lg-shell lg-card-shell">
+            <form id="cat-add-form" class="lg-card-in cat-add-bar">
+              <input id="cat-add-name-input" type="text" class="field-input" placeholder="새 범주 이름 입력 (예: 현장 점검, 영어 단어)">
+              <div id="cat-color-dots" class="cat-color-dots"></div>
+              <button type="submit" class="lg-shell lg-btn-pill full"><span class="lg-dark lg-pill-in center">새 범주 추가</span></button>
+            </form>
+          </div>
+          <div id="cat-list-grid" class="cat-list-grid"></div>
+          <div id="cat-detail-card" class="lg-shell lg-card-shell hidden">
+            <div class="lg-card-in set-card-pad">
+              <div class="set-card-head">
+                <strong id="cat-detail-title">선택한 범주</strong>
+                <button id="cat-detail-close-btn" type="button" class="secondary-btn sm">닫기</button>
+              </div>
+              <div id="cat-detail-items" class="cat-detail-items"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- V24 Single-Row 7 Circular Water-Drop Menu Dock (Pink Ao Dai highlight for SKD/NOTE/VIDEO/VOICE #117) -->
+        <nav id="bottom-nav-dock" class="bottom-nav-dock" aria-label="하단 메뉴">
+          <div class="bnav-single-circles-row">
+            <button id="bnav-home-btn" class="waterdrop-circle bnav-circle" data-bnav="home" type="button">HOME</button>
+            <button id="bnav-tab-skd" class="waterdrop-circle bnav-circle aodai-pink" data-bnav="skd" type="button">SKD</button>
+            <button id="bnav-tab-note" class="waterdrop-circle bnav-circle aodai-pink" data-bnav="note" type="button">NOTE</button>
+            <button id="bnav-tab-video" class="waterdrop-circle bnav-circle aodai-pink" data-bnav="video" type="button">VIDEO</button>
+            <button id="bnav-tab-voice" class="waterdrop-circle bnav-circle aodai-pink" data-bnav="voice" type="button">VOICE</button>
+            <button id="bnav-tab-info" class="waterdrop-circle bnav-circle" data-bnav="info" type="button">INFO</button>
+            <button id="bnav-settings-btn" class="waterdrop-circle bnav-circle" type="button" data-i18n="bnav_settings">설정</button>
+          </div>
+        </nav>
+      </main>
+    </section>
+
+    <!-- ======================== RECORDING DETAIL VIEW ======================== -->
+    <section id="recording-view" class="recording-view" aria-label="녹음 재생 및 녹취록 화면">
+      <header class="editor-topbar">
+        <div class="topbar-left">
+          <button id="rec-back-home-btn" class="icon-btn with-label" type="button" aria-label="목록으로 돌아가기">
+            <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+            <span class="desktop-label">목록</span>
+          </button>
+          <span class="editor-brand-badge rec-badge">BLACK BOX</span>
+          <h2 id="rec-detail-title" class="rec-detail-title">음성 · 영상 기록</h2>
+        </div>
+        <div class="topbar-right">
+          <a id="rec-download-btn" class="secondary-btn sm hidden" href="#" download>파일 저장</a>
+          <button id="rec-delete-btn" class="danger-btn sm" type="button">삭제</button>
+        </div>
+      </header>
+
+      <div class="rec-detail-body">
+        <div class="rec-player-panel">
+          <div class="rec-player-head">
+            <div class="rec-detail-meta" id="rec-detail-meta"></div>
+            <span id="rec-detail-status-badge" class="rec-status-badge">녹음 완료</span>
+          </div>
+          <video id="rec-detail-video" class="rec-detail-video hidden" controls playsinline preload="metadata"></video>
+          <audio id="rec-detail-audio" class="rec-detail-audio" controls preload="metadata"></audio>
+          <div id="rec-detail-recording-hint" class="rec-recording-hint hidden">현재 녹음이 진행 중입니다. 상단 ‘녹음 중지’를 누르면 재생과 녹취록 만들기가 활성화됩니다.</div>
+        </div>
+
+        <div class="rec-transcript-panel">
+          <div class="rec-transcript-head">
+            <div class="rec-transcript-title-wrap">
+              <strong>녹취록</strong>
+              <span id="rec-detail-badge" class="rec-status-badge">녹취록 없음</span>
+            </div>
+            <div class="rec-section-actions">
+              <button id="rec-detail-transcribe-btn" class="transcribe-btn" type="button">녹취록 만들기</button>
+            </div>
+          </div>
+
+          <div id="rec-transcript-empty" class="rec-transcript-empty">
+            <p class="rec-transcript-empty-text">아직 녹취록이 만들어지지 않았습니다.<br>아래 버튼을 누르면 녹음 전체를 텍스트 녹취록으로 바꿔 줍니다.</p>
+            <button id="rec-transcript-create-big-btn" class="primary-btn" type="button">녹취록 만들기</button>
+          </div>
+
+          <div id="rec-transcript-content" class="rec-transcript-content hidden"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================== EDITOR VIEW ======================== -->
+    <section id="editor-view" class="editor-view" aria-label="노트 편집 화면">
+      <header id="editor-topbar" class="editor-topbar samsung-topbar">
+        <div class="topbar-left">
+          <button id="back-home-btn" class="icon-btn samsung-icon-btn" type="button" title="전체 노트" aria-label="목록으로 돌아가기">
+            <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+          </button>
+          <img src="../assets/sunny-avatar.png" alt="SUNNY NOTE" class="editor-mascot-avatar">
+          <input id="editor-title-input" class="editor-title-input samsung-title-input" type="text" placeholder="제목" autocomplete="off">
+          <button id="topbar-save-pill" class="topbar-save-pill" type="button" title="작성하는 즉시 자동 저장됩니다">자동 저장됨</button>
+        </div>
+
+        <div class="topbar-right">
+          <button id="editor-dictate-btn" class="waterdrop-pill sm dictate-btn icon-mic-btn" type="button" title="말로 노트에 기록하기" aria-label="음성기록"><svg class="mic-dictate-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 10.5a6.5 6.5 0 0 0 13 0M12 17v4"/></svg></button>
+          <button id="editor-reading-lock-btn" class="icon-btn samsung-icon-btn" type="button" title="필기 잠금" aria-label="필기 잠금"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7"/></svg></button>
+          <button id="editor-share-note-btn" class="icon-btn samsung-icon-btn" type="button" title="노트 공유" aria-label="노트 공유"><svg viewBox="0 0 24 24"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.4 10.8l7.2-4M8.4 13.2l7.2 4"/></svg></button>
+          <button id="audio-toggle-btn" class="icon-btn audio-badge-btn hidden" type="button" title="음성 녹음 목록" aria-label="음성 녹음 목록">
+            <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg>
+            <span id="audio-count-badge">0</span>
+          </button>
+          <button id="attach-menu-btn" class="icon-btn samsung-icon-btn" type="button" title="추가" aria-label="추가 및 첨부">
+            <svg viewBox="0 0 24 24"><path d="M12 4.5v15M4.5 12h15"/></svg>
+          </button>
+          <button id="more-menu-btn" class="icon-btn samsung-icon-btn" type="button" title="더보기" aria-label="더보기 메뉴">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="5.2" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="18.8" r="1.7" fill="currentColor" stroke="none"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Reading mode banner (#120) -->
+      <div id="reading-mode-banner" class="reading-banner hidden" role="status" aria-live="polite">
+        <span id="reading-mode-banner-text" class="reading-banner-text" data-i18n="reading_banner_msg">필기 잠금 중 · 한 손가락으로 넘겨 읽기</span>
+        <button id="reading-mode-exit-btn" class="reading-exit-pill-btn" type="button" data-i18n="reading_exit_btn">편집으로 돌아가기</button>
+      </div>
+
+      <!-- Find bar -->
+      <div id="find-bar" class="find-bar hidden">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="find-input" type="search" placeholder="현재 노트에서 찾을 글자 입력" autocomplete="off">
+        <span id="find-result-count" class="find-count">0건</span>
+        <button id="find-prev-btn" class="icon-btn sm" type="button" aria-label="이전 찾기">
+          <svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg>
+        </button>
+        <button id="find-next-btn" class="icon-btn sm" type="button" aria-label="다음 찾기">
+          <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <button id="find-close-btn" class="icon-btn sm" type="button" aria-label="찾기 닫기">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+
+      <!-- Audio recorder bar -->
+      <div id="audio-bar" class="audio-bar hidden">
+        <button id="audio-rec-start-btn" class="rec-btn" type="button">
+          <span class="rec-dot"></span>
+          <span id="audio-rec-label">녹음 시작</span>
+        </button>
+        <span id="audio-rec-timer" class="audio-timer">00:00</span>
+        <div id="audio-clips-list" class="audio-clips-list"></div>
+        <button id="audio-bar-close-btn" class="icon-btn sm" type="button" aria-label="녹음 막대 닫기">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+
+      <!-- Editor docking body (default bottom Samsung Notes bar) -->
+      <div id="editor-body" class="editor-body dock-bottom">
+        <!-- Minimalist bottom icon-only toolbar -->
+        <div id="tool-toolbar" class="tool-toolbar samsung-bottom-bar" role="toolbar" aria-label="필기 및 입력 도구 막대">
+          <div class="samsung-dock-inner">
+            <button id="tool-keyboard-btn" class="tool-btn samsung-dock-btn" data-tool="keyboard" type="button" title="키보드 입력" aria-label="키보드 입력">
+              <svg viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="19" height="13" rx="2.5"/><path d="M6.5 9.5h.01M10 9.5h.01M13.5 9.5h.01M17 9.5h.01M6.5 12.5h.01M10 12.5h.01M13.5 12.5h.01M17 12.5h.01M7.5 15.5h9"/></svg>
+            </button>
+            <button id="tool-pen-btn" class="tool-btn samsung-dock-btn active" data-tool="pen" type="button" title="펜 (다시 누르면 펜 종류·굵기·색상 열기)" aria-label="펜">
+              <svg viewBox="0 0 24 24">
+                <path id="pen-dock-body" d="M16.8 3.2l4 4L9.2 18.8l-5.2 1.2 1.2-5.2L16.8 3.2z" fill="#1857eb" stroke="#1857eb" stroke-width="1.4" stroke-linejoin="round"/>
+                <path d="M13.8 6.2l4 4" stroke="#ffffff" stroke-width="1.6"/>
+                <path d="M5.2 14.8l4 4" stroke="#ffffff" stroke-width="1.6"/>
+              </svg>
+            </button>
+            <button id="tool-highlighter-btn" class="tool-btn samsung-dock-btn" data-tool="highlighter" type="button" title="형광펜 (다시 누르면 색상·굵기 열기)" aria-label="형광펜">
+              <svg viewBox="0 0 24 24">
+                <path id="hl-dock-body" d="M15.4 3.4l5.2 5.2-8.8 8.8-5.2-5.2 8.8-8.8z" fill="#ffe047" stroke="#5f687a" stroke-width="1.35" stroke-linejoin="round"/>
+                <path d="M6.6 12.2L4.2 17.8l2.8 1.6 4.8-2" stroke="#5f687a" stroke-width="1.35" fill="none" stroke-linejoin="round"/>
+                <path d="M3.5 20.5h7" stroke="#5f687a" stroke-width="1.6"/>
+              </svg>
+            </button>
+            <button id="tool-eraser-btn" class="tool-btn samsung-dock-btn" data-tool="eraser" type="button" title="지우개" aria-label="지우개">
+              <svg viewBox="0 0 24 24"><path d="M15.5 4.5l4.8 4.8a1.8 1.8 0 0 1 0 2.5L11.6 20.5H7.2l-3.5-3.5a1.8 1.8 0 0 1 0-2.5L13 4.5a1.8 1.8 0 0 1 2.5 0z"/><path d="M7.8 10.2l6 6M11.6 20.5H20"/></svg>
+            </button>
+            <button id="tool-lasso-btn" class="tool-btn samsung-dock-btn" data-tool="lasso" type="button" title="올가미 선택" aria-label="올가미 선택">
+              <svg viewBox="0 0 24 24"><path d="M7.2 17.5A4.2 4.2 0 0 1 6.5 9.2 5.2 5.2 0 0 1 16.5 8a4.2 4.2 0 0 1 1 8.3" stroke-dasharray="2.6 2.4"/><path d="M10.5 18.2l1.8-1.6-1.8-1.6"/></svg>
+            </button>
+            <button id="shape-snap-btn" class="tool-btn samsung-dock-btn" type="button" title="직선·도형 자동 보정" aria-label="직선·도형 자동 보정">
+              <svg viewBox="0 0 24 24"><path d="M12 3.5l1.8 4.7 4.7 1.8-4.7 1.8L12 16.5l-1.8-4.7-4.7-1.8 4.7-1.8L12 3.5z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2z" stroke-width="1.3"/></svg>
+            </button>
+            <button id="tool-ruler-btn" class="tool-btn samsung-dock-btn" type="button" title="눈금자 켜기/끄기 (회전 각도 표시 · 자 대고 직선 긋기)" aria-label="눈금자">
+              <svg viewBox="0 0 24 24">
+                <path d="M3.5 16.2L16.2 3.5a1.6 1.6 0 0 1 2.3 0l2 2a1.6 1.6 0 0 1 0 2.3L7.8 20.5a1.6 1.6 0 0 1-2.3 0l-2-2a1.6 1.6 0 0 1 0-2.3z"/>
+                <path d="M13.5 6.2l1.8 1.8M10.7 9l1.4 1.4M7.9 11.8l1.8 1.8M5.2 14.5l1.4 1.4" stroke-width="1.5"/>
+              </svg>
+            </button>
+            <button id="undo-btn" class="tool-btn samsung-dock-btn" type="button" title="실행 취소" aria-label="실행 취소" disabled>
+              <svg viewBox="0 0 24 24"><path d="M8.5 13.5L4 9l4.5-4.5"/><path d="M4 9h10a5.5 5.5 0 0 1 0 11h-2.5"/></svg>
+            </button>
+            <button id="redo-btn" class="tool-btn samsung-dock-btn" type="button" title="다시 실행" aria-label="다시 실행" disabled>
+              <svg viewBox="0 0 24 24"><path d="M15.5 13.5L20 9l-4.5-4.5"/><path d="M20 9H10a5.5 5.5 0 0 0 0 11h2.5"/></svg>
+            </button>
+            <button id="pen-only-btn" class="tool-btn samsung-dock-btn toggle-chip active" type="button" title="펜만 필기 (두 손가락 이동·확대)" aria-label="펜만 필기 전환">
+              <svg viewBox="0 0 24 24"><path d="M5 19l3.2-.8L18.4 8a2 2 0 0 0-2.8-2.8L5.4 15.4 5 19z"/><path d="M15.5 19.5c2 0 3.5-1 4.5-2.5" stroke-width="1.5"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Workspace column: formatting bar (keyboard mode) + page stage + easy writing pad -->
+        <div class="editor-stage-col">
+          <!-- Floating edit button shown in Reading Mode (matches Samsung Notes top-right circle) -->
+          <button id="reading-float-edit-btn" class="reading-float-edit-btn hidden" type="button" title="편집으로 돌아가기" aria-label="편집으로 돌아가기">
+            <svg viewBox="0 0 24 24"><path d="M4 20l4-1L18.5 8.5a2 2 0 0 0-2.8-2.8L5 16.2 4 20z"/></svg>
+          </button>
+
+          <!-- Interactive rotatable Ruler overlay (눈금자: 이동 · 회전 각도 표시 · 자 가장자리 직선 필기) -->
+          <div id="ruler-overlay" class="ruler-overlay hidden" role="region" aria-label="눈금자">
+            <div class="ruler-edge-glow top" id="ruler-glow-top"></div>
+            <div class="ruler-edge-glow bottom" id="ruler-glow-bottom"></div>
+            <svg class="ruler-ticks-svg" id="ruler-ticks-svg" viewBox="0 0 740 76" preserveAspectRatio="none" aria-hidden="true"></svg>
+            <button type="button" class="ruler-rot-handle left" data-rot-handle="left" title="끌어서 자 회전" aria-label="왼쪽 회전 손잡이">↻</button>
+            <div class="ruler-center-hub" id="ruler-center-hub">
+              <button type="button" id="ruler-rot-ccw-btn" class="ruler-step-btn" title="15° 반시계 회전" aria-label="15도 왼쪽 회전">↺ 15°</button>
+              <button type="button" id="ruler-angle-badge" class="ruler-angle-badge" title="눌러서 0° / 45° / 90° / -45° 빠른 전환" aria-label="현재 자 각도">
+                <span id="ruler-angle-label">0°</span>
+              </button>
+              <span id="ruler-draw-len" class="ruler-draw-len hidden">0.0cm</span>
+              <button type="button" id="ruler-rot-cw-btn" class="ruler-step-btn" title="15° 시계 회전" aria-label="15도 오른쪽 회전">15° ↻</button>
+              <button type="button" id="ruler-close-btn" class="ruler-close-btn" title="눈금자 닫기" aria-label="눈금자 닫기"></button>
+            </div>
+            <button type="button" class="ruler-rot-handle right" data-rot-handle="right" title="끌어서 자 회전" aria-label="오른쪽 회전 손잡이">↻</button>
+          </div>
+
+          <!-- Keyboard formatting toolbar (auto 2-row only when narrow portrait clips #115) -->
+          <div id="format-bar" class="format-bar" aria-label="글자 서식 막대">
+            <div class="fmt-row-group">
+              <button class="fmt-btn" data-cmd="bold" type="button" title="굵게"><strong>B</strong></button>
+              <button class="fmt-btn" data-cmd="italic" type="button" title="기울임"><em>I</em></button>
+              <button class="fmt-btn" data-cmd="underline" type="button" title="밑줄"><u>U</u></button>
+              <button class="fmt-btn" data-cmd="strikeThrough" type="button" title="취소선"><s>S</s></button>
+              <div class="fmt-sep"></div>
+              <select id="fmt-size-select" class="fmt-select" aria-label="글자 크기">
+                <option value="14">작게 (14)</option>
+                <option value="17" selected>보통 (17)</option>
+                <option value="22">크게 (22)</option>
+                <option value="28">제목 (28)</option>
+              </select>
+              <div class="fmt-colors" role="group" aria-label="글자 색상">
+                <button class="fmt-color-dot" data-color="#1f242d" style="background:#1f242d" type="button" title="검정"></button>
+                <button class="fmt-color-dot" data-color="#e53935" style="background:#e53935" type="button" title="빨강"></button>
+                <button class="fmt-color-dot" data-color="#1e64e8" style="background:#1e64e8" type="button" title="파랑"></button>
+                <button class="fmt-color-dot" data-color="#1d8f52" style="background:#1d8f52" type="button" title="초록"></button>
+                <button class="fmt-color-dot" data-color="#ff6b2c" style="background:#ff6b2c" type="button" title="주황"></button>
+                <button class="fmt-color-dot" data-color="#6e56cf" style="background:#6e56cf" type="button" title="보라"></button>
+              </div>
+            </div>
+            <div class="fmt-row-group">
+              <div class="fmt-sep fmt-group-sep"></div>
+              <button class="fmt-btn" data-cmd="justifyLeft" type="button" title="왼쪽 정렬" aria-label="왼쪽 정렬">
+                <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h14"/></svg>
+              </button>
+              <button class="fmt-btn" data-cmd="justifyCenter" type="button" title="가운데 정렬" aria-label="가운데 정렬">
+                <svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M5 18h14"/></svg>
+              </button>
+              <button class="fmt-btn" data-cmd="justifyRight" type="button" title="오른쪽 정렬" aria-label="오른쪽 정렬">
+                <svg viewBox="0 0 24 24"><path d="M4 6h16M10 12h10M6 18h14"/></svg>
+              </button>
+              <div class="fmt-sep"></div>
+              <button id="fmt-bullet-btn" class="fmt-btn with-text" type="button" title="글머리 기호">• 목록</button>
+              <button id="fmt-number-btn" class="fmt-btn with-text" type="button" title="번호 목록">1. 번호</button>
+              <button id="fmt-check-btn" class="fmt-btn with-text accent" type="button" title="체크리스트 줄 추가">체크리스트</button>
+            </div>
+          </div>
+
+          <!-- Scrollable canvas stage -->
+          <div id="pages-scroll" class="pages-scroll view-vertical">
+            <div id="pages-track" class="pages-track"></div>
+          </div>
+
+          <!-- Single/Two-page navigation footer -->
+          <div id="page-nav-bar" class="page-nav-bar hidden">
+            <button id="prev-page-btn" class="secondary-btn sm" type="button">← 이전 쪽</button>
+            <span id="page-nav-label" class="page-nav-label">1 / 1</span>
+            <button id="next-page-btn" class="secondary-btn sm" type="button">다음 쪽 →</button>
+          </div>
+
+          <!-- Lasso mini action bar -->
+          <div id="lasso-bar" class="lasso-bar hidden" role="group" aria-label="올가미 선택 메뉴">
+            <span id="lasso-count-label">0획 선택됨</span>
+            <button class="lasso-color-btn" data-lcolor="#1f242d" style="background:#1f242d" type="button" title="검정으로 변경"></button>
+            <button class="lasso-color-btn" data-lcolor="#1e64e8" style="background:#1e64e8" type="button" title="파랑으로 변경"></button>
+            <button class="lasso-color-btn" data-lcolor="#e53935" style="background:#e53935" type="button" title="빨강으로 변경"></button>
+            <button class="lasso-color-btn" data-lcolor="#1d8f52" style="background:#1d8f52" type="button" title="초록으로 변경"></button>
+            <button id="lasso-dup-btn" class="mini-pill-btn light" type="button">복제</button>
+            <button id="lasso-del-btn" class="mini-pill-btn danger" type="button">삭제</button>
+            <button id="lasso-clear-btn" class="mini-pill-btn light" type="button">해제</button>
+          </div>
+
+          <!-- Easy Writing Pad -->
+          <div id="easy-pad-panel" class="easy-pad-panel hidden" aria-label="쉬운 입력 패드">
+            <div class="easy-pad-head">
+              <div class="easy-pad-title">
+                <strong>쉬운 입력 패드</strong>
+                <span>아래 칸에 크게 쓰면 위 페이지 파란 상자 위치에 작고 깔끔하게 들어갑니다.</span>
+              </div>
+              <div class="easy-pad-actions">
+                <button id="ep-space-btn" class="secondary-btn sm" type="button">띄어쓰기</button>
+                <button id="ep-next-btn" class="primary-btn sm" type="button">다음 칸 →</button>
+                <button id="ep-newline-btn" class="secondary-btn sm" type="button">줄바꿈 ↵</button>
+                <button id="ep-clear-btn" class="secondary-btn sm" type="button">칸 비우기</button>
+                <button id="ep-close-btn" class="icon-btn sm" type="button" aria-label="입력 패드 닫기">
+                  <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="easy-pad-canvas-wrap">
+              <canvas id="easy-pad-canvas"></canvas>
+              <div class="easy-pad-guide">여기에 크게 써 보세요</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================== FLOATING SAMSUNG NOTES PEN CARD ======================== -->
+    <div id="samsung-pen-card" class="samsung-pen-card hidden" role="dialog" aria-label="펜 설정 카드">
+      <div class="pen-card-head">
+        <button id="card-fav-toggle-btn" class="card-head-icon-btn" type="button" title="즐겨찾기 펜 목록" aria-label="즐겨찾기 펜 목록">
+          <svg viewBox="0 0 24 24"><path d="M4 20l3.8-1L18 8.8l-2.8-2.8L5 16.2 4 20z"/><path d="M18.2 3.5l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7.7-1.6z" fill="currentColor" stroke="none"/></svg>
+        </button>
+        <span id="card-utensil-title" class="card-utensil-title">납작 만년필</span>
+        <div class="pen-card-head-right">
+          <button id="add-fav-pen-btn" class="card-head-icon-btn" type="button" title="현재 펜을 즐겨찾기에 저장" aria-label="즐겨찾기에 저장">
+            <svg viewBox="0 0 24 24"><path d="M12 3l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.8 6.2 20.9l1.1-6.5-4.7-4.6 6.5-.9L12 3z"/></svg>
+          </button>
+          <button id="pen-card-close-btn" class="card-close-circle-btn" type="button" title="닫기" aria-label="펜 카드 닫기">
+            <svg viewBox="0 0 24 24"><path d="M7.5 7.5l9 9M16.5 7.5l-9 9"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div id="favorite-pens-strip" class="fav-pens-strip card-fav-strip hidden" aria-label="저장된 즐겨찾기 펜"></div>
+
+      <!-- Realistic vertical pen tips stage (4 types: Flat chisel fountain, Ballpoint, Pencil, Brush) -->
+      <div id="pen-tips-stage" class="pen-tips-stage" role="radiogroup" aria-label="펜 종류">
+        <button type="button" class="pen-tip-slot active" data-pentool="fountain" title="납작 만년필 (사선 캘리그라피)" aria-label="납작 만년필">
+          <svg class="pen-tip-svg" viewBox="0 0 56 96" aria-hidden="true">
+            <!-- Signature flat-nib ribbon flourish -->
+            <path class="tip-flourish" d="M30 22 C37 12, 46 13, 47 20 C48 25, 42 26, 37 22 C33 19, 30 22, 30 22 Z" fill="var(--tip-color, #1857eb)"/>
+            <!-- Chisel fountain nib -->
+            <path d="M28 19 L37 38 L34 52 L22 52 L19 38 Z" fill="#eef1f6" stroke="#b6bfce" stroke-width="1.2"/>
+            <line x1="28" y1="19" x2="28" y2="39" stroke="#5f687a" stroke-width="1.2"/>
+            <circle cx="28" cy="40" r="2.2" fill="#5f687a"/>
+            <!-- Collar & color barrel -->
+            <rect x="20" y="51" width="16" height="5" rx="1.5" fill="#d0d6e2"/>
+            <path d="M18.5 56 L37.5 56 L39.5 96 L16.5 96 Z" fill="var(--tip-color, #1857eb)"/>
+            <rect x="20" y="56" width="4" height="40" fill="rgba(255,255,255,0.22)"/>
+          </svg>
+        </button>
+
+        <button type="button" class="pen-tip-slot" data-pentool="ballpoint" title="볼펜" aria-label="볼펜">
+          <svg class="pen-tip-svg" viewBox="0 0 56 96" aria-hidden="true">
+            <circle cx="28" cy="24" r="2.1" fill="#232832"/>
+            <path d="M28 24 L35.5 46 L20.5 46 Z" fill="#eef1f6" stroke="#b6bfce" stroke-width="1.1"/>
+            <rect x="19" y="45" width="18" height="10" rx="2" fill="#3a414e"/>
+            <path d="M17.5 55 L38.5 55 L40 96 L16 96 Z" fill="#f2f4f8" stroke="#c8d0df" stroke-width="1.1"/>
+            <rect x="17.2" y="66" width="21.6" height="10" fill="var(--tip-color, #1f242d)"/>
+            <rect x="20" y="55" width="3.5" height="41" fill="rgba(255,255,255,0.35)"/>
+          </svg>
+        </button>
+
+        <button type="button" class="pen-tip-slot" data-pentool="pencil" title="연필 (4H·HB·4B)" aria-label="연필">
+          <svg class="pen-tip-svg" viewBox="0 0 56 96" aria-hidden="true">
+            <!-- Sharp graphite tip -->
+            <path d="M28 21 L32.2 31 L23.8 31 Z" fill="var(--tip-color, #232832)"/>
+            <!-- Sharpened wood cone -->
+            <path d="M23.8 31 L32.2 31 L38 49 L18 49 Z" fill="#ead4b2" stroke="#c9b089" stroke-width="1"/>
+            <path d="M23 49 Q28 45.5 33 49 L38 49 L38 56 L18 56 Z" fill="#2f3542"/>
+            <rect x="18" y="56" width="20" height="40" fill="#f1f4f9" stroke="#cbd2df" stroke-width="1"/>
+            <rect x="18" y="66" width="20" height="9" fill="var(--tip-color, #232832)"/>
+            <rect x="21" y="56" width="4" height="40" fill="rgba(255,255,255,0.3)"/>
+          </svg>
+        </button>
+
+        <button type="button" class="pen-tip-slot" data-pentool="brush" title="붓펜" aria-label="붓펜">
+          <svg class="pen-tip-svg" viewBox="0 0 56 96" aria-hidden="true">
+            <!-- Soft brush bristle tip -->
+            <path d="M28 20 C34 31, 37.5 41, 35.5 52 L20.5 52 C18.5 41, 22 31, 28 20 Z" fill="var(--tip-color, #1d8f52)"/>
+            <path d="M26 24 C23.5 33, 22.8 41, 24 50" stroke="rgba(255,255,255,0.38)" stroke-width="2" fill="none" stroke-linecap="round"/>
+            <rect x="19" y="52" width="18" height="7" rx="1.5" fill="#d8dee9"/>
+            <path d="M17.5 59 L38.5 59 L40 96 L16 96 Z" fill="#f4f6fa" stroke="#c8d0df" stroke-width="1.1"/>
+            <rect x="17.2" y="66" width="21.6" height="10" fill="var(--tip-color, #1d8f52)"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Compact 4H / HB / 4B lead selector (shown only when Pencil is selected) -->
+      <div id="pencil-lead-box" class="pencil-lead-box card-lead-row hidden" role="radiogroup" aria-label="연필심 강도">
+        <span class="pencil-lead-label">연필심 강도</span>
+        <div class="pencil-lead-seg">
+          <button type="button" class="lead-grade-btn" data-lead="4H" title="4H 단단하고 연한 밑그림용">4H</button>
+          <button type="button" class="lead-grade-btn active" data-lead="HB" title="HB 표준 필기·스케치용">HB</button>
+          <button type="button" class="lead-grade-btn" data-lead="4B" title="4B 무르고 진한 소묘·음영용">4B</button>
+        </div>
+      </div>
+
+      <div class="pen-card-body">
+        <!-- Dotted thickness slider with value INSIDE the circular thumb (0.5 ~ 5, step 0.1) -->
+        <div class="card-slider-row">
+          <button id="size-dec-btn" class="card-step-btn" type="button" aria-label="굵기 줄이기">−</button>
+          <div id="size-slider-track" class="size-slider-track card-slider-track" role="slider" aria-label="펜 굵기 조절" tabindex="0">
+            <div class="size-slider-rail card-slider-rail">
+              <div id="size-slider-fill" class="size-slider-fill card-slider-fill"></div>
+            </div>
+            <div id="size-slider-thumb" class="size-slider-thumb card-slider-thumb">
+              <span id="inline-size-val" class="palette-size-val">2.2</span>
+            </div>
+          </div>
+          <button id="size-inc-btn" class="card-step-btn" type="button" aria-label="굵기 늘리기">+</button>
+        </div>
+
+        <!-- Auto-straighten / shape correction push-button toggle -->
+        <div class="card-switch-row">
+          <span id="card-snap-label">직선 · 도형 자동 보정</span>
+          <button id="card-snap-switch" type="button" role="switch" aria-checked="false" class="card-snap-toggle-btn" aria-label="자동 보정 켜기/끄기">꺼짐</button>
+        </div>
+
+        <!-- Circular color swatches + Rainbow shade toggle -->
+        <div class="card-color-row">
+          <div id="card-color-swatches" class="card-color-swatches" role="radiogroup" aria-label="색상 선택"></div>
+          <button id="card-rainbow-btn" class="card-rainbow-btn" type="button" title="명암 단계 보기" aria-label="명암 단계 전환"></button>
+        </div>
+
+        <!-- Color palette push-button tabs (replaces tiny swipe-prone dots) -->
+        <div id="card-color-dots" class="card-color-dots" role="tablist" aria-label="색상 묶음 선택">
+          <button type="button" class="card-dot card-cpage-btn active" data-cpage="0" aria-label="기본 색상">기본</button>
+          <button type="button" class="card-dot card-cpage-btn" data-cpage="1" aria-label="필기 색상">필기</button>
+          <button type="button" class="card-dot card-cpage-btn" data-cpage="2" aria-label="파스텔 색상">파스텔</button>
+          <button type="button" class="card-dot card-cpage-btn" data-cpage="3" aria-label="명암 단계">명암</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================== POPOVERS ======================== -->
+    <!-- Eraser Popover -->
+    <div id="eraser-popover" class="popover hidden" role="dialog" aria-label="지우개 설정">
+      <div class="pop-title">지우개 방식</div>
+      <div class="pop-row-2">
+        <button class="choice-btn active" data-erasermode="stroke" type="button">획 지우개</button>
+        <button class="choice-btn" data-erasermode="area" type="button">영역 지우개</button>
+      </div>
+      <div class="pop-title">지우개 크기 <span id="eraser-size-val" class="pop-val">18</span></div>
+      <input id="eraser-size-slider" type="range" min="8" max="44" step="2" value="18" class="pop-slider">
+      <label class="pop-switch-row">
+        <span>형광펜만 지우기</span>
+        <input id="eraser-hl-only-toggle" type="checkbox">
+      </label>
+      <button id="clear-page-ink-btn" class="danger-btn wide-btn sm" type="button">현재 페이지 필기 전체 지우기</button>
+    </div>
+
+    <!-- Attach Popover -->
+    <div id="attach-popover" class="popover hidden" role="dialog" aria-label="첨부 메뉴">
+      <div class="pop-title">노트에 추가하기</div>
+      <button id="add-textbox-btn" class="menu-item-btn" type="button">
+        <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2" stroke-dasharray="3 2"/><path d="M9 9h6M12 9v6"/></svg>
+        글상자 추가
+      </button>
+      <button id="easy-pad-btn" class="menu-item-btn" type="button">
+        <svg viewBox="0 0 24 24"><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 9l3-4 3 4M15 6h5M6 16.5h4"/></svg>
+        쉬운 입력 패드 열기
+      </button>
+      <div class="pop-divider"></div>
+      <button id="attach-image-btn" class="menu-item-btn" type="button">
+        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6-2-2-5 4"/></svg>
+        이미지·사진 넣기
+      </button>
+      <button id="attach-pdf-btn" class="menu-item-btn" type="button">
+        <svg viewBox="0 0 24 24"><path d="M6 3h9l5 5v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v6h6M8 14h8M8 18h5"/></svg>
+        PDF 불러와서 위에 필기
+      </button>
+      <button id="attach-audio-btn" class="menu-item-btn" type="button">
+        <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg>
+        음성 녹음 메모
+      </button>
+      <div class="pop-divider"></div>
+      <button id="attach-sample-doc-btn" class="menu-item-btn subtle" type="button">
+        <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
+        회의록 양식 페이지 추가
+      </button>
+    </div>
+
+    <!-- More Menu Popover (#114: Category assignment added right inside ⋮) -->
+    <div id="more-popover" class="popover popover-wide hidden" role="dialog" aria-label="더보기 메뉴">
+      <div class="pop-title">범주 구분 (카테고리 지정)</div>
+      <div id="more-category-chips" class="more-category-chips"></div>
+      <div class="pop-divider"></div>
+      <div class="more-quick-row">
+        <button id="editor-star-btn" class="more-quick-btn star-btn" type="button" title="즐겨찾기">
+          <svg viewBox="0 0 24 24"><path d="M12 3l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.8 6.2 20.9l1.1-6.5-4.7-4.6 6.5-.9L12 3z"/></svg>
+          <span>즐겨찾기</span>
+        </button>
+        <button id="find-toggle-btn" class="more-quick-btn" type="button" title="노트 내 찾기">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <span>찾기</span>
+        </button>
+        <button id="page-sorter-btn" class="more-quick-btn" type="button" title="페이지 관리">
+          <svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg>
+          <span id="page-position-badge">1 / 1</span>
+        </button>
+      </div>
+      <div class="more-save-status">
+        <span>자동 저장 상태</span>
+        <span id="save-indicator" class="save-indicator">저장됨</span>
+      </div>
+      <div class="pop-divider"></div>
+      <div class="pop-title">보기 방식</div>
+      <div class="pop-row-3">
+        <button class="choice-btn active" data-viewmode="vertical" type="button">연속 스크롤</button>
+        <button class="choice-btn" data-viewmode="single" type="button">한 페이지</button>
+        <button class="choice-btn" data-viewmode="spread" type="button">가로 두 쪽</button>
+      </div>
+      <div class="pop-title">도구 막대 위치</div>
+      <div class="pop-row-4">
+        <button class="choice-btn" data-dock="top" type="button">상단</button>
+        <button class="choice-btn active" data-dock="bottom" type="button">하단</button>
+        <button class="choice-btn" data-dock="left" type="button">왼쪽</button>
+        <button class="choice-btn" data-dock="right" type="button">오른쪽</button>
+      </div>
+      <div class="pop-title">화면 크기 <span id="zoom-val" class="pop-val">맞춤</span></div>
+      <div class="pop-row-3">
+        <button id="zoom-out-btn" class="choice-btn" type="button">축소 (-)</button>
+        <button id="zoom-fit-btn" class="choice-btn" type="button">화면 맞춤</button>
+        <button id="zoom-in-btn" class="choice-btn" type="button">확대 (+)</button>
+      </div>
+      <div class="pop-divider"></div>
+      <button id="reading-mode-btn" class="menu-item-btn" type="button">
+        <svg viewBox="0 0 24 24"><path d="M2 5.5A1.5 1.5 0 0 1 3.5 4H9a3 3 0 0 1 3 3v12.5a2 2 0 0 0-2-1.5H3.5A1.5 1.5 0 0 1 2 16.5v-11z"/><path d="M22 5.5A1.5 1.5 0 0 0 20.5 4H15a3 3 0 0 0-3 3v12.5a2 2 0 0 1 2-1.5h6.5a1.5 1.5 0 0 0 1.5-1.5v-11z"/></svg>
+        <span id="reading-mode-menu-label" data-i18n="reading_menu_off">필기 잠금 (읽기 모드)</span>
+      </button>
+      <button id="more-template-btn" class="menu-item-btn" type="button">
+        <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M4 15h16"/></svg>
+        속지 서식 · 배경색 설정
+      </button>
+      <button id="more-folder-btn" class="menu-item-btn" type="button">
+        <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>
+        노트 폴더 변경
+      </button>
+      <button id="more-print-pdf-btn" class="menu-item-btn" type="button">
+        <svg viewBox="0 0 24 24"><path d="M6 9V4h12v5M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"/><rect x="6" y="14" width="12" height="6" rx="1"/></svg>
+        PDF로 인쇄 · 저장
+      </button>
+      <button id="more-export-json-btn" class="menu-item-btn" type="button">
+        <svg viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></svg>
+        노트 파일 내보내기 (백업)
+      </button>
+      <button id="more-notebooklm-btn" class="menu-item-btn" type="button">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9.5h6M9 12.5h4.5M9 15.5h3"/></svg>
+        <span data-i18n="more_notebooklm">NotebookLM · 비서로 보내기</span>
+      </button>
+      <div class="pop-divider"></div>
+      <button id="more-delete-note-btn" class="menu-item-btn danger-text" type="button">
+        <svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>
+        휴지통으로 이동
+      </button>
+    </div>
+
+    <!-- ======================== MODALS ======================== -->
+    <!-- New Folder Modal -->
+    <div id="folder-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="folder-modal-title">
+      <div class="modal-card sm">
+        <div class="modal-header">
+          <h2 id="folder-modal-title">새 폴더 만들기</h2>
+          <button class="icon-btn sm" data-close-modal="folder-modal" type="button" aria-label="닫기">
+            <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+        <div class="modal-body">
+          <label class="field-label" for="folder-name-input">폴더 이름</label>
+          <input id="folder-name-input" class="field-input" type="text" placeholder="예: 프로젝트 메모" maxlength="24">
+          <div class="field-label">폴더 색상</div>
+          <div id="folder-color-picker" class="color-palette"></div>
+        </div>
+        <div class="modal-footer">
+          <button class="secondary-btn" data-close-modal="folder-modal" type="button">취소</button>
+          <button id="folder-save-btn" class="primary-btn" type="button">만들기</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Move Note Folder / Category Modal (#111) -->
+    <div id="move-folder-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+      <div class="modal-card sm">
+        <div class="modal-header">
+          <h2>노트 범주(카테고리) 지정</h2>
+          <button class="icon-btn sm" data-close-modal="move-folder-modal" type="button" aria-label="닫기">
+            <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+        <div id="move-folder-list" class="modal-body option-stack"></div>
+        <div class="modal-footer" id="move-folder-footer">
+          <button id="move-folder-new-btn" class="secondary-btn sm" type="button">+ 새 범주</button>
+          <button id="move-folder-open-note-btn" class="primary-btn sm hidden" type="button">이 노트 열기</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Page Sorter Modal -->
+    <div id="page-sorter-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+      <div class="modal-card lg">
+        <div class="modal-header">
+          <h2>페이지 관리</h2>
+          <div class="modal-head-actions">
+            <button id="sorter-add-page-btn" class="primary-btn sm" type="button">+ 새 페이지 추가</button>
+            <button class="icon-btn sm" data-close-modal="page-sorter-modal" type="button" aria-label="닫기">
+              <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+          </div>
+        </div>
+        <div id="sorter-grid" class="sorter-grid"></div>
+      </div>
+    </div>
+
+    <!-- Page Template & Background Modal -->
+    <div id="template-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+      <div class="modal-card md">
+        <div class="modal-header">
+          <h2>속지 서식 · 배경색 설정</h2>
+          <button class="icon-btn sm" data-close-modal="template-modal" type="button" aria-label="닫기">
+            <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="field-label">속지 무늬</div>
+          <div id="template-grid" class="template-grid"></div>
+          <div class="field-label">배경 색상</div>
+          <div id="bg-color-grid" class="bg-color-grid"></div>
+        </div>
+        <div class="modal-footer">
+          <button id="tpl-apply-current-btn" class="secondary-btn" type="button">현재 페이지에 적용</button>
+          <button id="tpl-apply-all-btn" class="primary-btn" type="button">모든 페이지에 적용</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Built-in Recorder Connection Guide Modal -->
+    <div id="rec-guide-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="rec-guide-title">
+      <div class="modal-card md">
+        <div class="modal-header">
+          <h2 id="rec-guide-title">기본 녹음기 연결 · 녹취록 사용 안내</h2>
+          <button class="icon-btn sm" data-close-modal="rec-guide-modal" type="button" aria-label="닫기">
+            <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+        <div class="modal-body rec-guide-steps">
+          <div class="rec-guide-card">
+            <strong>1. 아이패드 기본 ‘음성 메모’ 앱 연결 (장시간·화면 꺼짐 추천)</strong>
+            <div>아이패드 기본 <b>음성 메모</b> 앱은 화면을 완전히 꺼 두거나 다른 교과서를 보며 오래 녹음해도 절대 끊기지 않습니다. 녹음이 끝나면 <b>공유 → 파일에 저장</b> 후 위 <b>‘아이패드 음성 메모 · 파일 가져오기’</b>를 누르거나 이 영역으로 바로 끌어다 놓으세요.</div>
+          </div>
+          <div class="rec-guide-card">
+            <strong>2. 아이패드 ‘단축어’ 한 번으로 자동 전송</strong>
+            <div>아이패드 기본 단축어 앱에서 <b>공유 시트에서 받기</b> → <b>URL 내용 가져오기</b>(전송 방식: 파일 보내기)를 아래 주소로 지정하면, 기본 음성 메모에서 <b>공유 한 번</b>으로 업로드와 녹취록 변환이 동시에 끝납니다.</div>
+            <span class="rec-guide-url">https://192.168.55.21:18891/api/recordings/upload?autotranscribe=1&amp;lang=auto</span>
+          </div>
+          <div class="rec-guide-card">
+            <strong>3. 아이패드 자체 마이크로 바로 녹음하기</strong>
+            <div>안티그래비티 미리보기 창에서는 맥 마이크가 대신 작동합니다. 아이패드 자체 마이크로 바로 녹음하려면 사파리에서 아래 주소를 열고 <b>공유 → 홈 화면에 추가</b>로 실행해 주세요.</div>
+            <span class="rec-guide-url">https://192.168.55.21:18891/</span>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="primary-btn" data-close-modal="rec-guide-modal" type="button">확인</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Schedule / Unified Duty Modal (#104 2-tabs, #105 Single Duty Form, #106 Strict 2-col alignment) -->
+    <div id="schedule-vj-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="sch-modal-title">
+      <div class="modal-card md">
+        <div class="modal-header">
+          <h2 id="sch-modal-title">일정 · 근무 추가</h2>
+          <button class="icon-btn sm" data-close-modal="schedule-vj-modal" type="button" aria-label="닫기">
+            <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+        <div class="modal-body sch-modal-body">
+          <div class="sch-top-tabs" role="tablist" aria-label="등록 종류">
+            <button type="button" class="sch-top-tab active" data-schtab="schedule" role="tab">일정</button>
+            <button type="button" class="sch-top-tab" data-schtab="duty" role="tab">근무</button>
+          </div>
+
+          <!-- 근무 탭 전용 하위 구분 (#104 #105) -->
+          <div id="sch-duty-subhead" class="sch-duty-subhead hidden">
+            <div class="sch-aligned-grid">
+              <div class="sch-row-label">구분</div>
+              <div class="sch-duty-kind-bar">
+                <button type="button" class="choice-btn active" data-schkind="flight">Duty</button>
+                <button type="button" class="choice-btn" data-schkind="sby">Standby</button>
+                <button type="button" class="choice-btn" data-schkind="off">OFF</button>
+                <button type="button" id="sch-open-roster-btn" class="secondary-btn sm sch-roster-inline-btn">근무표</button>
+              </div>
+            </div>
+            <label class="sch-crew-toggle-row">
+              <input id="sch-crew-mode-check" type="checkbox">
+              <span>월간 달력을 승무원 큰 근무표 형식으로 보기</span>
+            </label>
+          </div>
+
+          <!-- 오와 열을 맞춘 2열 입력 표 (#106) -->
+          <div class="sch-aligned-grid" id="sch-form-grid">
+            <label class="sch-row-label" for="sch-form-date">날짜</label>
+            <div class="sch-row-field">
+              <input id="sch-form-date" type="date" class="field-input">
+            </div>
+
+            <!-- 일정 탭 전용 -->
+            <label class="sch-row-label sch-only-event" for="sch-form-title">일정 제목</label>
+            <div class="sch-row-field sch-only-event">
+              <div class="sch-inline-field">
+                <input id="sch-form-title" type="text" class="field-input" placeholder="예: 현장 주간회의, 병원 예약">
+                <button type="button" class="waterdrop-pill sm mic-inline-btn icon-mic-btn" data-dictate-for="sch-form-title" title="음성으로 입력" aria-label="음성으로 입력"><svg class="mic-dictate-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 10.5a6.5 6.5 0 0 0 13 0M12 17v4"/></svg></button>
+              </div>
+            </div>
+
+            <!-- 근무 탭 단일 Duty 양식 (#105) -->
+            <label class="sch-row-label sch-only-duty hidden" id="sch-flight-label" for="sch-form-flight">비행편명</label>
+            <div class="sch-row-field sch-only-duty hidden" id="sch-flight-field-wrap">
+              <div class="sch-inline-field">
+                <input id="sch-form-flight" type="text" class="field-input" placeholder="예: VJ862" maxlength="10">
+                <button id="sch-vj-lookup-btn" type="button" class="secondary-btn sm">조회</button>
+              </div>
+              <div id="sch-vj-quick-chips" class="vj-quick-chips" style="margin-top:6px;">
+                <button type="button" class="chip-action-btn blue" data-vjcode="VJ862">VJ862</button>
+                <button type="button" class="chip-action-btn blue" data-vjcode="VJ863">VJ863</button>
+                <button type="button" class="chip-action-btn blue" data-vjcode="VJ960">VJ960</button>
+                <button type="button" class="chip-action-btn blue" data-vjcode="VJ878">VJ878</button>
+                <button type="button" class="chip-action-btn blue" data-vjcode="VJ879">VJ879</button>
+                <button type="button" class="chip-action-btn blue" data-vjcode="VJ860">VJ860</button>
+                <button type="button" class="chip-action-btn blue" data-vjcode="VJ861">VJ861</button>
+              </div>
+              <div id="sch-vj-preview" class="vj-preview-box hidden" style="margin-top:6px;"></div>
+            </div>
+
+            <label class="sch-row-label sch-only-duty hidden" id="sch-origin-label" for="sch-form-origin">출발지</label>
+            <div class="sch-row-field sch-only-duty hidden" id="sch-origin-wrap">
+              <input id="sch-form-origin" type="text" class="field-input" placeholder="예: ICN (인천)">
+            </div>
+
+            <label class="sch-row-label sch-only-duty hidden" id="sch-dest-label" for="sch-form-dest">도착지</label>
+            <div class="sch-row-field sch-only-duty hidden" id="sch-dest-wrap">
+              <input id="sch-form-dest" type="text" class="field-input" placeholder="예: HAN (하노이)">
+            </div>
+
+            <label class="sch-row-label" id="sch-start-label" for="sch-form-start">시작 시각</label>
+            <div class="sch-row-field" id="sch-start-wrap">
+              <input id="sch-form-start" type="time" class="field-input">
+            </div>
+
+            <label class="sch-row-label" id="sch-end-label" for="sch-form-end">종료 시각</label>
+            <div class="sch-row-field" id="sch-end-wrap">
+              <input id="sch-form-end" type="time" class="field-input">
+            </div>
+
+            <label class="sch-row-label" id="sch-note-label" for="sch-form-note">연결 노트</label>
+            <div class="sch-row-field" id="sch-note-wrap">
+              <select id="sch-form-note" class="field-input"></select>
+            </div>
+
+            <label class="sch-row-label" id="sch-rec-label" for="sch-form-rec">연결 녹음</label>
+            <div class="sch-row-field" id="sch-rec-wrap">
+              <select id="sch-form-rec" class="field-input"></select>
+            </div>
+
+            <label class="sch-row-label" id="sch-alarm-label" for="sch-form-alarm-time">알람 시각</label>
+            <div class="sch-row-field" id="sch-alarm-wrap">
+              <div class="sch-inline-field">
+                <input id="sch-form-alarm-time" type="time" class="field-input">
+                <label class="sch-alarm-chk-lbl"><input id="sch-form-alarm-enabled" type="checkbox"><span>정각 알람</span></label>
+              </div>
+            </div>
+
+            <label class="sch-row-label" id="sch-folder-label" for="sch-form-folder">범주</label>
+            <div class="sch-row-field" id="sch-folder-wrap">
+              <select id="sch-form-folder" class="field-input"></select>
+            </div>
+
+            <label class="sch-row-label" id="sch-memo-label" for="sch-form-memo">메모</label>
+            <div class="sch-row-field" id="sch-memo-wrap">
+              <div class="sch-inline-field">
+                <input id="sch-form-memo" type="text" class="field-input" placeholder="메모 입력">
+                <button id="sch-memo-mic-btn" type="button" class="waterdrop-pill sm mic-inline-btn icon-mic-btn" data-dictate-for="sch-form-memo" title="음성으로 입력" aria-label="음성으로 입력"><svg class="mic-dictate-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 10.5a6.5 6.5 0 0 0 13 0M12 17v4"/></svg></button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="secondary-btn" data-close-modal="schedule-vj-modal" type="button">취소</button>
+          <button id="sch-form-save-btn" class="primary-btn" type="button">달력에 저장</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Roster Screenshot Import & Antigravity Connector Modal (#66) -->
+    <div id="roster-capture-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="roster-modal-title">
+      <div class="modal-card md">
+        <div class="modal-header">
+          <h2 id="roster-modal-title">회사 근무표 캡처 등록 · 일괄 입력</h2>
+          <button class="icon-btn sm" data-close-modal="roster-capture-modal" type="button" aria-label="닫기">
+            <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+        <div class="modal-body sch-modal-body">
+          <div class="rec-guide-card">
+            <strong>1. 근무표 화면 캡처 보관 (추후 안티그래비티 자동 판독 연결)</strong>
+            <div>회사 승무원 근무표(AIMS 등) 캡처 이미지를 올리면 맥 안티그래비티 보관함에 저장되어, 바로 달력과 구글 캘린더에 반영하도록 연결할 수 있습니다.</div>
+            <div class="roster-upload-row">
+              <button id="roster-pick-file-btn" type="button" class="secondary-btn sm">캡처 이미지 선택</button>
+              <span id="roster-file-status" class="muted-small">선택된 이미지 없음</span>
+            </div>
+            <img id="roster-preview-img" class="roster-preview-img hidden" alt="근무표 미리보기">
+            <button id="roster-send-inbox-btn" type="button" class="chip-action-btn orange hidden">맥·안티그래비티 보관함에 저장</button>
+          </div>
+          <div class="rec-guide-card">
+            <strong>2. 여러 날짜 한 번에 붙여넣기 (즉시 달력 등록)</strong>
+            <div class="muted-small" style="margin-bottom:6px;">예: <code>12/28 VJ862</code>· <code>12/29 VJ863</code>· <code>12/30 OFF</code>· <code>12/31 SBY</code>(아이패드·갤럭시 사진에서 글자 복사 후 붙여넣기)</div>
+            <textarea id="roster-batch-text" class="field-textarea" rows="4" placeholder="12/28 VJ862&#10;12/29 VJ863&#10;12/30 OFF&#10;12/31 SBY"></textarea>
+            <div id="roster-parse-preview" class="roster-parse-preview muted-small"></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="secondary-btn" data-close-modal="roster-capture-modal" type="button">닫기</button>
+          <button id="roster-apply-batch-btn" class="primary-btn" type="button">입력한 일정 달력에 일괄 추가</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- NotebookLM, Language & Settings Modal (#67 #80) -->
+    <div id="notebooklm-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="nlm-modal-title">
+      <div class="modal-card lg">
+        <div class="modal-header">
+          <h2 id="nlm-modal-title">설정 · 언어 · AI 연결 관리</h2>
+          <button class="icon-btn sm" data-close-modal="notebooklm-modal" type="button" aria-label="닫기">
+            <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+        <div class="modal-body sch-modal-body">
+          <div id="clean-privacy-badge" class="clean-privacy-badge hidden">
+            <div><strong>사생활 보호 단독 수첩</strong>— 모든 노트·일정·음성·영상이 다른 컴퓨터와 연결되지 않고 이 기기 안에만 저장됩니다.</div>
+            <button id="clean-show-ios-guide-btn" type="button" class="waterdrop-pill sm hidden">아이패드 바탕화면 설치 안내 보기</button>
+          </div>
+          <div class="rec-guide-card">
+            <strong>언어 통합 설정 (화면 · 음성 받아쓰기 · 녹취록)</strong>
+            <div class="settings-lang-stack">
+              <label class="settings-lang-row">
+                <span class="muted-small">앱 화면 표시 언어</span>
+                <select id="settings-lang-select" class="field-input" aria-label="앱 화면 언어">
+                  <option value="auto">자동 (기기 설정 언어)</option>
+                  <option value="ko">한국어</option>
+                  <option value="en">English</option>
+                  <option value="vi">Tiếng Việt</option>
+                </select>
+              </label>
+              <label class="settings-lang-row">
+                <span class="muted-small">음성 받아쓰기 현재 사용 언어</span>
+                <select id="settings-dictate-lang" class="field-input" aria-label="음성 받아쓰기 언어"></select>
+              </label>
+              <label class="settings-lang-row">
+                <span class="muted-small">녹음 · 영상 녹취록 변환 언어</span>
+                <select id="settings-transcribe-lang" class="field-input" aria-label="녹취록 변환 언어">
+                  <option value="auto">자동 감지 (한·베·영)</option>
+                  <option value="ko">한국어</option>
+                  <option value="vi">베트남어 (Tiếng Việt)</option>
+                  <option value="en">영어 (English)</option>
+                </select>
+              </label>
+            </div>
+            <div class="muted-small" style="margin-top:8px;">아래 언어를 눌러 바로 전환하거나 새 언어를 추가할 수 있습니다.</div>
+            <div id="speech-lang-chips" class="speech-lang-chips"></div>
+            <div class="inline-lookup-row" style="margin-top:8px;">
+              <select id="speech-catalog-select" class="field-input"></select>
+              <button id="speech-add-catalog-btn" type="button" class="secondary-btn sm">+ 언어 추가</button>
+            </div>
+            <div class="inline-lookup-row" style="margin-top:6px;">
+              <input id="speech-custom-code" type="text" class="field-input" placeholder="직접 코드 (예: ja-JP)">
+              <input id="speech-custom-label" type="text" class="field-input" placeholder="표시 이름 (예: 일본어)">
+              <button id="speech-add-custom-btn" type="button" class="secondary-btn sm">직접 추가</button>
+            </div>
+          </div>
+
+          <div id="settings-update-card" class="rec-guide-card">
+            <strong>앱 업데이트 · 홈 화면 설치 관리 (<span id="iu-current-version">v23.0.0</span>)</strong>
+            <div id="iu-install-status" class="muted-small" style="margin-top:4px;">아이패드와 갤럭시탭 홈 화면에 독립 앱처럼 설치해 인터넷이 꺼져도 바로 열 수 있습니다.</div>
+            <div class="roster-upload-row" style="margin-top:8px;">
+              <button id="iu-galaxy-install-btn" type="button" class="primary-btn sm hidden">갤럭시탭 홈 화면에 바로 설치</button>
+              <button id="iu-check-update-btn" type="button" class="waterdrop-pill sm">지금 업데이트 확인</button>
+            </div>
+            <div id="iu-update-result" class="muted-small" style="margin-top:6px;"></div>
+            <div class="muted-small" style="margin-top:8px;">
+              · 아이패드: 사파리 <b>공유(□↑) → 홈 화면에 추가</b><br>
+              · 갤럭시탭 · 안드로이드: 크롬/삼성 인터넷 메뉴 <b>앱 설치 / 홈 화면에 추가</b>
+            </div>
+            <div class="inline-lookup-row" style="margin-top:8px;">
+              <input id="iu-custom-url-input" type="url" class="field-input" placeholder="업데이트 주소 (선택: https://아이디.github.io/sunny-note/)">
+              <button id="iu-save-url-btn" type="button" class="secondary-btn sm">저장</button>
+            </div>
+          </div>
+
+          <div class="rec-guide-card">
+            <strong>파일 등록 · 불러오기</strong>
+            <div class="nlm-actions-grid" style="margin-top:8px;">
+              <button id="set-imp-json-btn" type="button" class="waterdrop-pill sm">노트 파일(.json) 등록</button>
+              <button id="set-imp-media-btn" type="button" class="waterdrop-pill sm">음성 · 영상 파일 등록</button>
+              <button id="set-imp-ics-btn" type="button" class="waterdrop-pill sm">달력 파일(.ics) 등록</button>
+              <button id="set-imp-roster-btn" type="button" class="waterdrop-pill sm">근무표 캡처 · 일괄 등록</button>
+            </div>
+          </div>
+
+          <div class="nlm-stats-bar" id="nlm-stats-bar">노트 · 녹취록 · 일정 · VJ 비행 · To-Do · 가계부 · 영양관리를 한 문서로 묶습니다.</div>
+          <div class="nlm-actions-grid">
+            <button id="nlm-sync-server-btn" type="button" class="primary-btn sm">통합 지식 문서 갱신 (맥 저장)</button>
+            <button id="nlm-download-md-btn" type="button" class="secondary-btn sm">통합 문서 파일(.md) 저장</button>
+            <button id="nlm-copy-btn" type="button" class="secondary-btn sm">전체 내용 복사</button>
+            <a id="nlm-open-gdoc-link" class="chip-action-btn blue hidden" href="#" target="_blank" rel="noopener">연결된 구글 문서 열기</a>
+            <a class="chip-action-btn green" href="https://notebooklm.google.com/" target="_blank" rel="noopener">NotebookLM 열기</a>
+          </div>
+          <div class="nlm-guide-line">연결된 구글 문서를 NotebookLM에 한 번만 원본 자료로 추가해 두면, Gemini 개인 비서와 안티그래비티가 같은 내용을 계속 함께 봅니다.</div>
+          <textarea id="nlm-preview-text" class="field-textarea nlm-preview" readonly></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- Calendar SYNC Modal (#87: Google Calendar + .ics Unified Sync) -->
+    <div id="calendar-sync-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="calsync-modal-title">
+      <div class="modal-card md">
+        <div class="modal-header">
+          <h2 id="calsync-modal-title">달력 SYNC · 외부 캘린더 통합 연동</h2>
+          <button class="icon-btn sm" data-close-modal="calendar-sync-modal" type="button" aria-label="닫기">
+            <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+        <div class="modal-body sch-modal-body">
+          <div class="rec-guide-card">
+            <strong>1. Google Calendar 자동 연동</strong>
+            <div class="muted-small">연결된 구글 캘린더 일정을 SUNNY NOTE 달력으로 가져오거나, 아래 구독 주소로 구글·삼성·아이폰 달력에 바로 연동할 수 있습니다.</div>
+            <div class="roster-upload-row" style="margin-top:8px;">
+              <button id="sync-gcal-pull-btn" type="button" class="primary-btn sm">Google Calendar 일정 불러와 합치기</button>
+              <button id="sync-copy-feed-btn" type="button" class="secondary-btn sm">구독 주소 복사</button>
+              <a class="chip-action-btn blue" href="https://calendar.google.com/calendar/u/0/r/settings/addbyurl" target="_blank" rel="noopener">구글 캘린더 연결 열기</a>
+            </div>
+            <div id="sync-status-msg" class="muted-small" style="margin-top:6px;"></div>
+          </div>
+          <div class="rec-guide-card">
+            <strong>2. 삼성 · 애플 · 일반 달력 파일(.ics)</strong>
+            <div class="roster-upload-row" style="margin-top:8px;">
+              <button id="sync-ics-export-btn" type="button" class="secondary-btn sm">내 일정 내보내기 (.ics)</button>
+              <button id="sync-ics-import-btn" type="button" class="secondary-btn sm">외부 일정 가져오기 (.ics)</button>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="primary-btn" data-close-modal="calendar-sync-modal" type="button">닫기</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Import Modal (#80: 하단 원형 '불러오기' 버튼) -->
+    <div id="quick-import-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="qimp-modal-title">
+      <div class="modal-card sm">
+        <div class="modal-header">
+          <h2 id="qimp-modal-title">파일 불러오기</h2>
+          <button class="icon-btn sm" data-close-modal="quick-import-modal" type="button" aria-label="닫기">
+            <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+        <div class="modal-body qimp-grid">
+          <button id="qimp-json-btn" type="button" class="secondary-btn wide-btn qimp-btn">노트 백업 파일 (.json) 불러오기</button>
+          <button id="qimp-media-btn" type="button" class="secondary-btn wide-btn qimp-btn">음성 ·  영상 파일 가져오기</button>
+          <button id="qimp-ics-btn" type="button" class="secondary-btn wide-btn qimp-btn">달력 일정 파일 (.ics) 가져오기</button>
+          <button id="qimp-roster-btn" type="button" class="secondary-btn wide-btn qimp-btn">승무원 근무표 캡처 · 일괄 입력</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Opaque Centered Voice Dictation Popup (#107 #108) -->
+    <div id="dictate-popup-modal" class="modal-overlay dictate-popup-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="dictate-popup-title">
+      <div class="modal-card sm dictate-popup-card">
+        <div class="modal-header dictate-popup-head">
+          <div class="dictate-status-wrap">
+            <span id="dictate-popup-dot" class="dictate-live-dot"></span>
+            <h2 id="dictate-popup-title">음성 입력</h2>
+          </div>
+          <span id="dictate-popup-state" class="dictate-state-pill">듣는 중</span>
+        </div>
+        <div class="modal-body dictate-popup-body">
+          <div class="muted-small">말씀하시는 내용이 아래 칸에 적힙니다. 손으로 직접 고치거나 덧붙여도 됩니다.</div>
+          <textarea id="dictate-popup-textarea" class="field-textarea dictate-popup-textarea" rows="4" placeholder="말씀하세요..."></textarea>
+        </div>
+        <div class="modal-footer dictate-popup-footer">
+          <button id="global-dictate-cancel-btn" type="button" class="secondary-btn">취소</button>
+          <button id="global-dictate-stop-btn" type="button" class="primary-btn">멈춤 · 입력 완료</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Confirm Modal -->
+    <div id="confirm-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+      <div class="modal-card sm">
+        <div class="modal-header">
+          <h2 id="confirm-title">확인</h2>
+          <button class="icon-btn sm" data-close-modal="confirm-modal" type="button" aria-label="닫기">
+            <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+        <div class="modal-body">
+          <p id="confirm-message" class="confirm-text"></p>
+        </div>
+        <div class="modal-footer">
+          <button class="secondary-btn" data-close-modal="confirm-modal" type="button">취소</button>
+          <button id="confirm-ok-btn" class="danger-btn" type="button">확인</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Hidden file inputs -->
+    <input id="file-image-input" type="file" accept="image/*" hidden>
+    <input id="file-pdf-input" type="file" accept="application/pdf,.pdf" hidden>
+    <input id="file-json-input" type="file" accept="application/json,.json" hidden>
+    <input id="file-audio-input" type="file" accept=".m4a,.mp3,.wav,.aac,.ogg,.webm,.mp4,.mov,audio/*,video/*" hidden>
+    <input id="file-ics-input" type="file" accept=".ics,text/calendar" hidden>
+    <input id="file-roster-input" type="file" accept="image/*" hidden>
+    <input id="file-rear-video-input" type="file" accept="video/*" capture="environment" hidden>
+
+    <!-- BLACK BOX floating live camera preview & stealth blackout overlay (#75 #88) -->
+    <div id="blackbox-pip" class="blackbox-pip hidden" aria-label="영상 녹화 미리보기">
+      <video id="blackbox-pip-video" autoplay muted playsinline></video>
+      <button id="blackbox-pip-flip-btn" class="pip-flip-btn" type="button" title="배면/전면 카메라 전환" aria-label="카메라 전환">전환</button>
+      <button id="blackbox-pip-hide-btn" type="button" title="미리보기 접기" aria-label="미리보기 접기">−</button>
+    </div>
+    <div id="blackbox-stealth-overlay" class="blackbox-stealth-overlay hidden" role="dialog" aria-label="BLACK BOX 암전 화면">
+      <div class="stealth-hint">
+        <strong>BLACK BOX 녹화 유지 중</strong>
+        <span id="stealth-timer">00:00</span>
+        <small>화면을 두 번 누르면 원래 화면으로 돌아옵니다</small>
+      </div>
+    </div>
+
+    <!-- iPad / iPhone / In-App Visual Home Screen Install Coach (#132 #135 #140) -->
+    <div id="ios-install-coach" class="ios-install-coach mode-ipad hidden" role="dialog" aria-label="Home Screen Install Guide">
+      <div class="ios-coach-arrow-top" aria-hidden="true">
+        <span id="ios-coach-arrow-top-pill" class="ios-coach-arrow-pill">여기를 눌러요!</span>
+      </div>
+      <div class="ios-coach-head">
+        <img src="../assets/sunny-avatar.png" alt="SUNNY NOTE" class="ios-coach-avatar">
+        <div class="ios-coach-title">
+          <strong id="ios-coach-heading">내 수첩 앱 바탕화면에 깔기</strong>
+          <span id="ios-coach-sub">설정 앱 없이 바로 추가!</span>
+        </div>
+        <button id="ios-coach-close-btn" class="icon-btn sm ios-coach-close" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div class="ios-coach-lang-bar" role="group" aria-label="Language">
+        <button id="ios-coach-lang-vi" type="button" class="ios-lang-pill" data-coachlang="vi">Tiếng Việt</button>
+        <button id="ios-coach-lang-en" type="button" class="ios-lang-pill" data-coachlang="en">English</button>
+        <button id="ios-coach-lang-ko" type="button" class="ios-lang-pill" data-coachlang="ko">한국어</button>
+      </div>
+      <div class="ios-coach-steps">
+        <div class="ios-coach-step">
+          <span class="ios-coach-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3v12"/>
+              <path d="M7.5 7.5L12 3l4.5 4.5"/>
+              <path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>
+            </svg>
+          </span>
+          <div class="ios-coach-step-text">
+            <span class="ios-coach-num">1</span>
+            <strong id="ios-coach-step1-text">바로 위 오른쪽 공유 버튼을 눌러요</strong>
+          </div>
+        </div>
+        <div class="ios-coach-step">
+          <span class="ios-coach-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="M8.5 10.5L12 14l3.5-3.5"/>
+            </svg>
+          </span>
+          <div class="ios-coach-step-text">
+            <span class="ios-coach-num">2</span>
+            <strong id="ios-coach-step2-text">열린 창 오른쪽 아래 [더 보기]를 눌러요</strong>
+          </div>
+        </div>
+        <div class="ios-coach-step" id="ios-coach-step3-wrap">
+          <span class="ios-coach-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="4" width="16" height="16" rx="4"/>
+              <path d="M12 8v8M8 12h8"/>
+            </svg>
+          </span>
+          <div class="ios-coach-step-text">
+            <span class="ios-coach-num">3</span>
+            <strong id="ios-coach-step3-text">[홈 화면에 추가] → [추가] 누르면 끝!</strong>
+          </div>
+        </div>
+      </div>
+      <button id="ios-coach-copy-btn" type="button" class="ios-coach-copy-btn hidden">링크 복사해서 Safari에 붙여넣기</button>
+      <div id="ios-coach-privacy" class="ios-coach-privacy">내가 쓰는 모든 글·일정·녹음은 내 기기에만 비밀로 저장돼요</div>
+      <button id="ios-coach-later-btn" type="button" class="ios-coach-later-btn">나중에 깔고 지금 바로 쓰기</button>
+      <div class="ios-coach-arrow-bottom" aria-hidden="true">
+        <span id="ios-coach-arrow-bottom-pill" class="ios-coach-arrow-pill">아래 공유 버튼을 눌러요!</span>
+      </div>
+    </div>
+
+    <!-- Desktop 1-Click App Install Coach (#141) -->
+    <div id="pc-install-coach" class="ios-install-coach pc-install-coach hidden" role="dialog" aria-label="Install app on computer">
+      <div class="ios-coach-head">
+        <img src="../assets/sunny-avatar.png" alt="SUNNY NOTE" class="ios-coach-avatar">
+        <div class="ios-coach-title">
+          <strong id="pc-coach-heading">이 컴퓨터에 앱으로 바로 설치</strong>
+          <span id="pc-coach-sub">권한 오류 없이 1초 설치!</span>
+        </div>
+        <button id="pc-coach-close-btn" class="icon-btn sm ios-coach-close" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div id="pc-install-hint" class="ios-coach-privacy">Chrome / Edge 주소창 오른쪽의 [설치] 아이콘을 누르거나 아래 버튼을 누르세요.</div>
+      <button id="pc-install-now-btn" type="button" class="ios-coach-copy-btn">바탕화면 · Dock에 앱으로 바로 설치</button>
+    </div>
+
+
+    <!-- Nutrition Profile Modal (#149) -->
+    <div id="nutri-profile-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="nutri-prof-modal-title">
+      <div class="modal-card sm">
+        <div class="modal-header">
+          <h2 id="nutri-prof-modal-title">신체 기준 입력</h2>
+          <button class="icon-btn sm" data-close-modal="nutri-profile-modal" type="button" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div>
+        <div class="modal-body set-form-stack">
+          <div class="nutri-profile-grid">
+            <label class="nutri-field"><span>나이(세)</span><input id="nutri-age-input" type="number" inputmode="numeric" min="1" max="200" placeholder="예: 11 또는 45" class="field-input sm"></label>
+            <label class="nutri-field"><span>키(cm)</span><input id="nutri-height-input" type="number" inputmode="decimal" min="50" max="250" step="0.5" placeholder="예: 170" class="field-input sm"></label>
+            <label class="nutri-field"><span>몸무게(kg)</span><input id="nutri-weight-input" type="number" inputmode="decimal" min="5" max="250" step="0.5" placeholder="예: 65" class="field-input sm"></label>
+          </div>
+          <label class="cal-goal-inline">
+            <span>하루 목표</span>
+            <input id="cal-goal-input" type="number" inputmode="numeric" min="500" max="5000" step="50" value="1800" class="field-input sm" style="max-width:110px">
+            <span>kcal</span>
+          </label>
+          <div id="nutri-profile-summary" class="nutri-profile-summary"></div>
+        </div>
+        <div class="modal-footer">
+          <button class="secondary-btn" data-close-modal="nutri-profile-modal" type="button">닫기</button>
+          <button id="nutri-profile-apply-btn" type="button" class="primary-btn">기준 적용</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Nutrition Add Meal Modal (#149: Unified Search/Voice + 6 Cuisines + 2-Column Dish Grid) -->
+    <div id="nutri-meal-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="nutri-meal-modal-title">
+      <div class="modal-card md">
+        <div class="modal-header">
+          <h2 id="nutri-meal-modal-title">식단 추가</h2>
+          <button class="icon-btn sm" data-close-modal="nutri-meal-modal" type="button" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div>
+        <div class="modal-body set-form-stack">
+          <div id="cal-slot-bar" class="lg-shell lg-seg-shell full" role="group" aria-label="식사 시간">
+            <button type="button" class="lg-seg-btn active" data-mealslot="breakfast">아침</button>
+            <button type="button" class="lg-seg-btn" data-mealslot="lunch">점심</button>
+            <button type="button" class="lg-seg-btn" data-mealslot="dinner">저녁</button>
+            <button type="button" class="lg-seg-btn" data-mealslot="snack">간식</button>
+          </div>
+          <form id="info-cal-form" class="nutri-modal-search-form">
+            <input id="cal-food-input" type="text" class="field-input" placeholder="음식 이름 검색 또는 직접 입력">
+            <input id="cal-kcal-input" type="number" inputmode="numeric" class="field-input nutri-kcal-mini" placeholder="kcal">
+            <button type="button" class="diary-inline-icon-btn mic-inline-btn" data-dictate-for="cal-food-input" title="말로 받아적기" aria-label="말로 받아적기"><svg class="mic-dictate-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 10.5a6.5 6.5 0 0 0 13 0M12 17v4"/></svg></button>
+            <button type="submit" class="primary-btn sm">추가</button>
+          </form>
+          <div id="cal-group-bar" class="nutri-cat-bar" role="tablist" aria-label="음식 종류 카테고리">
+            <button type="button" class="note-filter-pill nutri-cat-btn" data-foodgrp="한식">한식</button>
+            <button type="button" class="note-filter-pill nutri-cat-btn" data-foodgrp="베트남식">베트남식</button>
+            <button type="button" class="note-filter-pill nutri-cat-btn" data-foodgrp="중식">중식</button>
+            <button type="button" class="note-filter-pill nutri-cat-btn" data-foodgrp="일식">일식</button>
+            <button type="button" class="note-filter-pill nutri-cat-btn" data-foodgrp="태국식">태국식</button>
+            <button type="button" class="note-filter-pill nutri-cat-btn" data-foodgrp="치킨·버거·간식">치킨·버거·간식</button>
+          </div>
+          <div id="cal-preset-chips" class="cal-preset-chips"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pomodoro Focus Timer Modal (#148) -->
+    <div id="pomodoro-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pomo-modal-title">
+      <div class="modal-card sm pomo-card">
+        <div class="modal-header">
+          <h2 id="pomo-modal-title" class="diary-serif-modal">Pomodoro</h2>
+          <button class="icon-btn sm" data-close-modal="pomodoro-modal" type="button" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div>
+        <div class="modal-body pomo-body">
+          <div id="pomo-task-label" class="muted-small">집중 타이머</div>
+          <div class="lg-shell pomo-dial-shell">
+            <div class="pomo-dial-inner">
+              <svg viewBox="0 0 180 180" class="pomo-svg">
+                <circle cx="90" cy="90" r="78" fill="#fff" stroke="#eceaf2" stroke-width="6"/>
+                <circle id="pomo-ring-progress" cx="90" cy="90" r="78" fill="none" stroke="url(#pomoGrad)" stroke-width="6" stroke-linecap="round" stroke-dasharray="490" stroke-dashoffset="0" transform="rotate(-90 90 90)"/>
+                <defs><linearGradient id="pomoGrad"><stop offset="0%" stop-color="#1d5bd6"/><stop offset="100%" stop-color="#d34b67"/></linearGradient></defs>
+              </svg>
+              <div class="pomo-center-txt">
+                <span id="pomo-phase-label" class="pomo-phase">FOCUS</span>
+                <span id="pomo-time-display" class="pomo-digits">25:00</span>
+              </div>
+            </div>
+          </div>
+          <div class="lg-shell lg-seg-shell" role="group" aria-label="집중 시간 선택">
+            <button type="button" class="lg-seg-btn" data-pomomin="15">15m</button>
+            <button type="button" class="lg-seg-btn active" data-pomomin="25">25m</button>
+            <button type="button" class="lg-seg-btn" data-pomomin="45">45m</button>
+          </div>
+          <div class="pomo-custom-row">
+            <button id="pomo-minus5-btn" type="button" class="secondary-btn sm">-5m</button>
+            <button id="pomo-break5-btn" type="button" class="secondary-btn sm">5분 휴식</button>
+            <button id="pomo-plus5-btn" type="button" class="secondary-btn sm">+5m</button>
+          </div>
+          <div class="pomo-actions">
+            <button id="pomo-reset-btn" type="button" class="lg-shell lg-btn-pill"><span class="lg-white lg-pill-in wide">초기화</span></button>
+            <button id="pomo-toggle-btn" type="button" class="lg-shell lg-btn-pill"><span class="lg-dark lg-pill-in wide" id="pomo-toggle-label">시작</span></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Alarm Ring Modal (#142) -->
+    <div id="alarm-ring-modal" class="modal-overlay hidden" role="alertdialog" aria-modal="true" aria-labelledby="alarm-ring-title">
+      <div class="modal-card sm alarm-ring-card">
+        <div class="modal-header">
+          <h2 id="alarm-ring-title">알람 시각</h2>
+          <span id="alarm-ring-clock" class="diary-serif-modal">19:00</span>
+        </div>
+        <div class="modal-body">
+          <p id="alarm-ring-text" class="alarm-ring-text">등록하신 일정 시각입니다.</p>
+        </div>
+        <div class="modal-footer">
+          <button id="alarm-snooze-btn" type="button" class="secondary-btn">5분 뒤 다시 알림</button>
+          <button id="alarm-dismiss-btn" type="button" class="primary-btn">알람 끄기</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lock Screen Pin & Reminders Export Modal (#143) -->
+    <div id="lockscreen-pin-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="lockpin-title">
+      <div class="modal-card sm">
+        <div class="modal-header">
+          <h2 id="lockpin-title">아이폰 잠금화면 · 미리 알림 등록</h2>
+          <button class="icon-btn sm" data-close-modal="lockscreen-pin-modal" type="button" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div>
+        <div class="modal-body set-form-stack">
+          <div id="lockpin-item-title" class="lockpin-item-box">항목</div>
+          <button id="lockpin-ics-btn" type="button" class="lg-shell lg-btn-pill full"><span class="lg-dark lg-pill-in center">달력 정각 알람 파일(.ics) 추가</span></button>
+          <button id="lockpin-reminder-btn" type="button" class="lg-shell lg-btn-pill full"><span class="lg-white lg-pill-in center">미리 알림(Nhắc nhở)으로 보내기</span></button>
+          <div class="muted-small" id="lockpin-guide-text">아이폰에서 달력 알람 파일을 열면 잠금화면에 정각 알림이 뜹니다. 시계 아래 고정은 미리 알림 앱 위젯을 한 번만 추가해 두시면 자동으로 보입니다.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Selective Item Share Modal (#151) -->
+    <div id="share-item-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="share-modal-title">
+      <div class="modal-card sm">
+        <div class="modal-header">
+          <h2 id="share-modal-title">선택 항목 공유</h2>
+          <button class="icon-btn sm" data-close-modal="share-item-modal" type="button" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div>
+        <div class="modal-body set-form-stack">
+          <div id="share-item-summary" class="lockpin-item-box">공유할 항목</div>
+          <label class="field-label" for="share-emails-input">함께 쓰는 사람</label>
+          <input id="share-emails-input" type="text" class="field-input" placeholder="구글 이메일 주소 (쉼표로 여러 명 가능)">
+          <label class="field-label">권한</label>
+          <div class="lg-shell lg-seg-shell full" role="group" aria-label="공유 권한">
+            <button type="button" class="lg-seg-btn active" data-shareperm="edit">함께 수정</button>
+            <button type="button" class="lg-seg-btn" data-shareperm="view">보기만 허용</button>
+          </div>
+          <button id="share-save-btn" type="button" class="lg-shell lg-btn-pill full"><span class="lg-dark lg-pill-in center">내 공유 코드 생성 · 저장</span></button>
+          <div id="share-result-box" class="share-result-box hidden">
+            <div class="share-code-label">6자리 공유 코드</div>
+            <div id="share-code-value" class="share-code-big">SN0000</div>
+            <div class="set-btn-row-2">
+              <button id="share-copy-code-btn" type="button" class="secondary-btn sm">코드 복사</button>
+              <button id="share-copy-link-btn" type="button" class="secondary-btn sm">링크 복사</button>
+            </div>
+            <button id="share-stop-btn" type="button" class="danger-btn sm wide-btn" style="margin-top:6px">공유 끄기</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Join Shared Item by Code Modal (#151) -->
+    <div id="join-share-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="join-share-title">
+      <div class="modal-card sm">
+        <div class="modal-header">
+          <h2 id="join-share-title">공유 코드 참여</h2>
+          <button class="icon-btn sm" data-close-modal="join-share-modal" type="button" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div>
+        <div class="modal-body set-form-stack">
+          <div class="muted-small">가족이나 친구에게 받은 6자리 공유 코드를 입력하면 해당 항목만 내 수첩에 실시간으로 표시됩니다.</div>
+          <input id="join-share-code-input" type="text" class="field-input share-code-input" placeholder="예: 6자리 코드 (SNABCD)" maxlength="12" autocomplete="off">
+          <button id="join-share-submit-btn" type="button" class="lg-shell lg-btn-pill full"><span class="lg-dark lg-pill-in center">코드로 공유 항목 받기</span></button>
+          <div id="join-share-msg" class="muted-small"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Data Retention / Reset / Uninstall Modal (#162) -->
+    <div id="data-retention-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="data-ret-title">
+      <div class="modal-card sm">
+        <div class="modal-header">
+          <h2 id="data-ret-title">앱 제거 · 초기화 시 자료 보관 선택</h2>
+          <button class="icon-btn sm" data-close-modal="data-retention-modal" type="button" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div>
+        <div class="modal-body set-form-stack">
+          <div class="muted-small">저장된 노트 · 일정 · 가계부 · 녹음 자료를 남기고 앱 화면만 새로 받거나, 저장된 자료까지 모두 지울지 선택하세요. 안드로이드 앱을 휴대폰에서 지울 때도 시스템이 데이터 유지 여부를 먼저 물어봅니다.</div>
+          <button id="data-ret-keep-btn" type="button" class="lg-shell lg-btn-pill full"><span class="lg-dark lg-pill-in center">저장된 자료는 남기고 앱만 새로고침</span></button>
+          <button id="data-ret-wipe-btn" type="button" class="danger-btn wide-btn">저장된 자료까지 모두 삭제</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- NotebookLM Session Link Modal (#159) -->
+    <div id="study-link-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="study-link-title">
+      <div class="modal-card sm">
+        <div class="modal-header">
+          <h2 id="study-link-title">NotebookLM 세션 연결</h2>
+          <button class="icon-btn sm" data-close-modal="study-link-modal" type="button" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div>
+        <div class="modal-body set-form-stack">
+          <div class="muted-small">해당 과목의 NotebookLM 노트북 주소(URL)를 붙여넣어 두면 언제든 원터치로 바로 열립니다.</div>
+          <input id="study-nlm-url-input" type="url" class="field-input" placeholder="https://notebooklm.google.com/notebook/...">
+          <button id="study-nlm-url-save-btn" type="button" class="lg-shell lg-btn-pill full"><span class="lg-dark lg-pill-in center">세션 주소 저장</span></button>
+          <button id="study-nlm-url-reset-btn" type="button" class="secondary-btn sm wide-btn">기본 STUDY 주소로 초기화</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  </div>
+
+  <script type="module" src="../js/app.js?v=341"></script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function() {
+      navigator.serviceWorker.register('./sw-clean.js', { scope: './' }).catch(function() {});
+    });
+  }
+</script>
+</body>
+</html>

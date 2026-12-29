@@ -1,0 +1,12 @@
+.DS_Store
+recordings/
+*.db
+*.sqlite*
+ui_state.json
+certs/
+*.pem
+*.key
+.env*
+*.log
+server.py
+sunny_ocr
