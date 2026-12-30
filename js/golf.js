@@ -1128,26 +1128,37 @@ function renderGreenSlopeAndLidar(body, data, stimpM, save, rerender, ctx) {
     }
   });
 
-  // Companion 5m LiDAR Green Scanner Card (#182)
+  // Companion 5m LiDAR Green Scanner Card (#182 + #185 iPad 2-tap download)
   const lidarCard = document.createElement('div');
   lidarCard.className = 'study-card golf-lidar-card';
   const retUrl = encodeURIComponent(location.origin + location.pathname);
   const deepLink = `sunnygolf://lidar-scan?stimp=${encodeURIComponent(String(stimpM))}&return=${retUrl}`;
+  const isSubClean = location.pathname.includes('/clean/');
+  const scannerZipUrl = isSubClean
+    ? '../installers/SunnyGreenLiDAR.zip'
+    : ((location.protocol === 'http:' || location.protocol === 'https:') && !window.__SUNNY_LOCAL_APK_SERVER__)
+      ? './installers/SunnyGreenLiDAR.zip'
+      : 'https://rorex-ui.github.io/sunny-note/installers/SunnyGreenLiDAR.zip';
+  const playgroundsUrl = 'https://apps.apple.com/app/swift-playgrounds/id908519492';
   lidarCard.innerHTML = `
     <div class="set-card-head">
       <strong>아이패드·아이폰 프로 5m 그린 입체 스캐너</strong>
-      <span class="collection-pill">전용 앱 연동</span>
+      <span class="collection-pill">원터치 연동</span>
     </div>
-    <div class="muted-small">애플 사파리 화면에서는 보안상 내장 5m 입체 센서가 잠겨 있어, 별도 제작한 <strong>SUNNY 그린 스캐너</strong> 앱을 통해 그린 바닥을 비추고 공·홀컵을 톡 찍어 등고선과 굴곡을 측정합니다.</div>
+    <div class="muted-small">아이패드 프로에서 아래 <strong>1단계 → 2단계</strong>를 차례로 누르면 맥북 업데이트·Xcode 없이 5m 입체 그린 스캐너가 바로 열립니다.</div>
     ${golfRuntime.lastScanInfo ? `<div class="golf-scan-result">최근 수신 결과: <strong>${golfRuntime.lastScanInfo.dist.toFixed(1)}m</strong> · ${esc(golfRuntime.lastScanInfo.dir === 'left' ? '좌' : golfRuntime.lastScanInfo.dir === 'right' ? '우' : '직선')} ${golfRuntime.lastScanInfo.cups.toFixed(1)}컵 (${golfRuntime.lastScanInfo.breakCm.toFixed(0)}cm)</div>` : ''}
     <div class="equal-btn-grid cols-2">
-      <a class="lg-shell lg-btn-pill" href="${deepLink}"><span class="lg-dark lg-pill-in center">5m 그린 입체 스캔 열기</span></a>
-      <button type="button" id="golf-lidar-guide-btn" class="lg-shell lg-btn-pill"><span class="lg-white lg-pill-in center">설치 방법 보기</span></button>
+      <a class="lg-shell lg-btn-pill" href="${playgroundsUrl}" target="_blank" rel="noopener"><span class="lg-white lg-pill-in center">1단계: Swift Playground 열기</span></a>
+      <a class="lg-shell lg-btn-pill" href="${scannerZipUrl}" download="SunnyGreenLiDAR.zip"><span class="lg-dark lg-pill-in center">2단계: 5m 스캐너 파일 받기</span></a>
     </div>
-    <div id="golf-lidar-guide" class="golf-lidar-guide hidden">
-      <div><strong>1단계:</strong> 맥북 앱 스토어에서 무료 <strong>Xcode</strong>를 설치합니다.</div>
-      <div><strong>2단계:</strong> <code>ios-lidar-green-scanner/SunnyGreenLiDAR.xcodeproj</code> 파일을 열고 아이패드 프로/아이폰 프로를 케이블로 연결해 실행(▶)합니다.</div>
-      <div><strong>3단계:</strong> 위 <strong>[5m 그린 입체 스캔 열기]</strong>를 누르면 측정된 높낮이 결과가 이 수첩으로 바로 돌아옵니다.</div>
+    <div class="equal-btn-grid cols-2" style="margin-top:6px">
+      <a class="lg-shell lg-btn-pill" href="${deepLink}"><span class="lg-dark lg-pill-in center">5m 그린 입체 스캔 열기</span></a>
+      <button type="button" id="golf-lidar-guide-btn" class="lg-shell lg-btn-pill"><span class="lg-white lg-pill-in center">아이패드 실행 안내</span></button>
+    </div>
+    <div id="golf-lidar-guide" class="golf-lidar-guide">
+      <div><strong>①</strong> 위 <strong>[1단계: Swift Playground 열기]</strong>로 애플 공식 무료 앱을 받습니다.</div>
+      <div><strong>②</strong> <strong>[2단계: 5m 스캐너 파일 받기]</strong>를 누른 뒤 아이패드 <strong>파일(Files) → 다운로드</strong>에서 <code>SunnyGreenLiDAR.zip</code>을 눌러 풀고, 생긴 주황색 <strong>SunnyGreenLiDAR</strong> 아이콘을 터치하세요.</div>
+      <div><strong>③</strong> 공과 홀컵 두 곳만 톡 찍으면 실제 높낮이 등고선과 공이 휘는 선이 바로 보입니다.</div>
     </div>
   `;
   body.appendChild(lidarCard);

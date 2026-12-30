@@ -7552,7 +7552,7 @@ html[lang="en"] .bnav-circle {
 .dtab {
   position: relative;
   flex: 1 1 0;
-  min-height: 46px;
+  min-height: 40px;
   max-height: 92px;
   background: var(--tab-bg, #cbcace);
   border: none;
@@ -9015,10 +9015,37 @@ button.lg-shell {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@media (max-height: 620px) {
-  .dtab {
-    min-height: 38px;
+@media (max-height: 680px) {
+  .diary-spine {
+    padding: 10px 0 8px;
+    gap: 2px;
   }
+  .dtab {
+    min-height: 34px;
+  }
+  .dtab span {
+    font-size: 10.5px;
+  }
+}
+.spine-upd-dot {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ef4444;
+  border: 1.5px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(239, 68, 68, 0.5);
+  pointer-events: none;
+  z-index: 3;
+}
+.spine-upd-dot.hidden {
+  display: none !important;
+}
+.dtab.is-updating {
+  opacity: 0.72;
+  pointer-events: none;
 }
 .set-divider {
   height: 1px;

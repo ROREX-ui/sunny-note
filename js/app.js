@@ -5,15 +5,15 @@ import {
   uid, isDarkBg, makePage, canUseLocalStorage, loadStateSync, loadState, saveState, saveStateSync, wipeAllLocalState,
   IS_CLEAN_STANDALONE, saveLocalMediaRecording, loadLocalMediaRecordings, deleteLocalMediaRecording,
   formatRelativeDate, plainTextFromHtml,
-} from './store.js?v=350d';
+} from './store.js?v=351';
 import {
   setupCanvas, drawTemplate, drawStroke, renderPageStrokes,
   getStrokeBBox, invalidateStrokeBBox, unionBBoxes, clearCanvasRegion,
   createLiveStrokeState, drawLiveStrokeStep, redrawCanvasRegion,
   capsuleBBox, strokeHitsCapsule, splitStrokeByCapsule, punchEraserCapsule,
   strokeHitsCircle, splitStrokeByCircle, pointInPolygon, getStrokesBounds, renderNoteThumbnail,
-} from './ink.js?v=350';
-import { straightenLine, recognizeNeatShape } from './shapes.js?v=350';
+} from './ink.js?v=351';
+import { straightenLine, recognizeNeatShape } from './shapes.js?v=351';
 import {
   APP_VERSION, APP_BUILD_ID, DEFAULT_SPEECH_LANGS, SPEECH_LANG_CATALOG,
   resolveEffectiveLang, defaultSpeechCodeForLang, speechItemLabel, trKo, tStr, applyDomTranslations,
@@ -25,12 +25,12 @@ import {
   EXPENSE_CATEGORIES, MEAL_SLOTS, FOOD_CATEGORY_TABS, FOOD_CALORIE_PRESETS,
   catDisplayLabel, foodGroupDisplay, foodDisplayName,
   inferFoodTags, analyzeChildNutrition, convertToKrw,
-} from './extras.js?v=350';
-import { STUDY_SUBJECTS, DEFAULT_STUDY_LINKS } from './study_data.js?v=350';
+} from './extras.js?v=351';
+import { STUDY_SUBJECTS, DEFAULT_STUDY_LINKS } from './study_data.js?v=351';
 import {
   VOCAB_CATEGORIES, getVocabItemsForSubject, getVocabTotalCount, getVocabCountsByCategory,
-} from './vocab_bank.js?v=350';
-import { renderGolfPane, stopGolfResources } from './golf.js?v=350';
+} from './vocab_bank.js?v=351';
+import { renderGolfPane, stopGolfResources } from './golf.js?v=351';
 
 const PEN_LABELS = { fountain: '납작 만년필', ballpoint: '볼펜', pencil: '연필', brush: '붓펜' };
 const CARD_COLOR_PAGES = [
@@ -8378,20 +8378,25 @@ function openInstallUpdateModal() {
   }, 60);
 }
 
-async function checkForAppUpdate(manual = false) {
+async function runOneClickAppUpdate() {
+  if (state._updatingNow) return;
+  state._updatingNow = true;
+  const btn = $('spine-update-btn');
+  btn?.classList.add('is-updating');
+  try { flushEmergencySave(true); } catch (_) {}
+
   const resEl = $('iu-update-result');
-  if (manual && resEl) resEl.textContent = '새 버전을 확인하는 중...';
+  if (resEl) resEl.textContent = '새 판본을 확인하는 중...';
   try {
-    const customBase = (state.data.prefs?.customUpdateUrl || '').trim().replace(/\/+$/, '');
+    const customBase = (state.data?.prefs?.customUpdateUrl || '').trim().replace(/\/+$/, '');
     const bases = customBase
       ? [customBase]
-      : (IS_LOCAL_APK_SERVER || IS_CLEAN_STANDALONE ? [GITHUB_PAGES_BASE, KNOWN_TUNNEL_BASE] : ['.']);
+      : (IS_LOCAL_APK_SERVER || IS_CLEAN_STANDALONE ? [GITHUB_PAGES_BASE, KNOWN_TUNNEL_BASE] : ['.', GITHUB_PAGES_BASE]);
     let res = null;
     let usedBase = bases[0];
     for (const base of bases) {
       try {
-        const candidateUrl = `${base}/version.json?t=${Date.now()}`;
-        const r = await fetch(candidateUrl, { cache: 'no-store' });
+        const r = await fetch(`${base}/version.json?t=${Date.now()}`, { cache: 'no-store' });
         if (r.ok) {
           res = r;
           usedBase = base;
@@ -8399,31 +8404,88 @@ async function checkForAppUpdate(manual = false) {
         }
       } catch (_) {}
     }
-    if (!res) throw new Error('no update server');
+    if (!res) throw new Error('offline');
+    const info = await res.json();
+    const hasNewer = info.buildId && info.buildId !== APP_BUILD_ID;
+    if (IS_LOCAL_APK_SERVER && window.SunnyAndroidBridge?.triggerHotUpdate) {
+      showToast(trKo(
+        state.lang,
+        `저장된 자료는 그대로 남기고 최신 판본(v${info.version || APP_VERSION})을 적용합니다...`,
+        'Giữ nguyên dữ liệu và cập nhật bản mới nhất...',
+        'Keeping data and applying latest update...'
+      ), 3000);
+      window.SunnyAndroidBridge.triggerHotUpdate(usedBase === '.' ? GITHUB_PAGES_BASE : usedBase);
+      setTimeout(() => { state._updatingNow = false; btn?.classList.remove('is-updating'); }, 4000);
+      return;
+    }
+    if (resEl) {
+      resEl.textContent = hasNewer
+        ? `새 버전(v${info.version})을 바로 적용합니다 (저장 자료 유지).`
+        : `최신 버전(v${info.version || APP_VERSION}) 화면을 새로 받아 적용합니다.`;
+    }
+    showToast(trKo(
+      state.lang,
+      hasNewer
+        ? `새 판본(v${info.version})을 바로 적용합니다 (저장 자료 유지)...`
+        : `최신 판본(v${info.version || APP_VERSION}) 화면을 새로 받아 적용합니다...`,
+      'Đang áp dụng phiên bản mới nhất (giữ nguyên dữ liệu)...',
+      'Applying latest version (data preserved)...'
+    ), 2200);
+    if ('serviceWorker' in navigator) {
+      try {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.unregister().catch(() => {})));
+      } catch (_) {}
+    }
+    if ('caches' in window) {
+      try {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      } catch (_) {}
+    }
+    setTimeout(() => {
+      const u = new URL(location.href);
+      u.searchParams.set('u', String(Date.now()));
+      location.replace(u.toString());
+    }, 450);
+  } catch (_) {
+    state._updatingNow = false;
+    btn?.classList.remove('is-updating');
+    if (resEl) resEl.textContent = '인터넷 연결을 확인해 주세요. 저장된 수첩 자료는 안전합니다.';
+    showToast(trKo(
+      state.lang,
+      '인터넷 연결을 확인해 주세요. 저장된 수첩 자료는 안전합니다.',
+      'Vui lòng kiểm tra mạng. Dữ liệu đã lưu vẫn an toàn.',
+      'Please check internet connection. Saved data is safe.'
+    ), 3200);
+  }
+}
+
+async function checkForAppUpdate(manual = false) {
+  if (manual) return runOneClickAppUpdate();
+  try {
+    const customBase = (state.data.prefs?.customUpdateUrl || '').trim().replace(/\/+$/, '');
+    const bases = customBase
+      ? [customBase]
+      : (IS_LOCAL_APK_SERVER || IS_CLEAN_STANDALONE ? [GITHUB_PAGES_BASE, KNOWN_TUNNEL_BASE] : ['.']);
+    let res = null;
+    for (const base of bases) {
+      try {
+        const r = await fetch(`${base}/version.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (r.ok) { res = r; break; }
+      } catch (_) {}
+    }
+    if (!res) return;
     const info = await res.json();
     const isNewer = info.buildId && info.buildId !== APP_BUILD_ID;
     if (isNewer) {
-      if (resEl) resEl.textContent = `새 버전(v${info.version})이 준비되어 있습니다! 기존 앱을 지우지 않고 바로 업데이트합니다.`;
+      $('spine-upd-dot')?.classList.remove('hidden');
       $('app-update-text').textContent = `새 버전 v${info.version} 업데이트가 준비되었습니다.`;
-      $('app-update-banner').classList.remove('hidden');
-      if (manual && IS_LOCAL_APK_SERVER && window.SunnyAndroidBridge?.triggerHotUpdate) {
-        showToast('자료는 그대로 유지하고 최신 버전으로 업데이트합니다...', 3000);
-        window.SunnyAndroidBridge.triggerHotUpdate(usedBase === '.' ? GITHUB_PAGES_BASE : usedBase);
-      } else if (manual) {
-        if ('caches' in window) {
-          const keys = await caches.keys();
-          await Promise.all(keys.map((k) => caches.delete(k)));
-        }
-        showToast('새 버전을 적용하기 위해 새로고침합니다.', 2000);
-        setTimeout(() => location.reload(), 900);
-      }
-    } else if (manual && resEl) {
-      resEl.textContent = `현재 최신 버전(v${APP_VERSION})을 사용 중입니다.`;
-      showToast(`현재 최신 버전(v${APP_VERSION})입니다.`);
+      $('app-update-banner')?.classList.remove('hidden');
+    } else {
+      $('spine-upd-dot')?.classList.add('hidden');
     }
-  } catch (_) {
-    if (manual && resEl) resEl.textContent = '지금은 업데이트 서버에 연결할 수 없습니다 (인터넷 연결 확인 필요).';
-  }
+  } catch (_) {}
 }
 
 function setupPwaAndUpdates() {
@@ -8442,6 +8504,7 @@ function setupPwaAndUpdates() {
     navigator.serviceWorker.register('./sw.js').then((reg) => {
       if (reg.waiting) {
         state.pendingSwWorker = reg.waiting;
+        $('spine-upd-dot')?.classList.remove('hidden');
         $('app-update-banner')?.classList.remove('hidden');
       }
       reg.addEventListener('updatefound', () => {
@@ -8450,6 +8513,7 @@ function setupPwaAndUpdates() {
         nw.addEventListener('statechange', () => {
           if (nw.state === 'installed' && navigator.serviceWorker.controller) {
             state.pendingSwWorker = nw;
+            $('spine-upd-dot')?.classList.remove('hidden');
             $('app-update-banner')?.classList.remove('hidden');
           }
         });
@@ -8995,17 +9059,7 @@ function bindV18ExtrasEvents() {
 
   // Update banner
   $('app-update-later-btn')?.addEventListener('click', () => $('app-update-banner')?.classList.add('hidden'));
-  $('app-update-apply-btn')?.addEventListener('click', () => {
-    if (state.pendingSwWorker) {
-      state.pendingSwWorker.postMessage({ type: 'SKIP_WAITING' });
-    }
-    const base = (state.data.prefs?.customUpdateUrl || '').trim();
-    if (base && base.startsWith('http')) {
-      location.href = base;
-    } else {
-      location.reload();
-    }
-  });
+  $('app-update-apply-btn')?.addEventListener('click', () => runOneClickAppUpdate());
 
   // Schedule pane controls (#73: Year / Month / Week / Day)
   const shiftSchedule = (dir) => {
@@ -11193,7 +11247,8 @@ function bindV32Events() {
     renderSettingsInlinePane();
   });
   $('set-open-lang-btn')?.addEventListener('click', openNotebookLmModal);
-  $('set-open-update-btn')?.addEventListener('click', () => checkForAppUpdate(true));
+  $('spine-update-btn')?.addEventListener('click', () => runOneClickAppUpdate());
+  $('set-open-update-btn')?.addEventListener('click', () => runOneClickAppUpdate());
   $('set-gcal-sync-btn')?.addEventListener('click', () => syncGoogleCalendarAuto(false));
   $('set-gcal-guide-btn')?.addEventListener('click', () => $('set-gcal-guide-box')?.classList.toggle('hidden'));
   $('set-data-retention-btn')?.addEventListener('click', () => openModal('data-retention-modal'));
@@ -12972,6 +13027,15 @@ async function init() {
   setupPwaAndUpdates();
   bindV18ExtrasEvents();
   bindV32Events();
+  try {
+    const usp = new URLSearchParams(location.search);
+    if (usp.has('u')) {
+      usp.delete('u');
+      const qs = usp.toString();
+      history.replaceState(null, '', location.pathname + (qs ? `?${qs}` : '') + location.hash);
+      setTimeout(() => showToast(trKo(state.lang, `최신 버전(v${APP_VERSION}) 업데이트 적용 완료!`, `Đã cập nhật lên bản mới nhất (v${APP_VERSION})!`, `Updated to latest version (v${APP_VERSION})!`), 2800), 250);
+    }
+  } catch (_) {}
   const [idbState] = await Promise.all([
     loadState().catch(() => null),
     resolveApiBase(),
