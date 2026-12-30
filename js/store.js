@@ -472,7 +472,7 @@ function normalizeLoadedState(chosen) {
   if (!['left', 'right'].includes(chosen.prefs.tabSide)) chosen.prefs.tabSide = 'left';
   if (typeof chosen.prefs.showMascot !== 'boolean') chosen.prefs.showMascot = true;
   if (typeof chosen.prefs.showBriefing !== 'boolean') chosen.prefs.showBriefing = true;
-  if (!chosen.prefs.mascotBriefDefaultOnV35) {
+  if (!prevPrefs.mascotBriefDefaultOnV35) {
     chosen.prefs.showMascot = true;
     chosen.prefs.showBriefing = true;
     chosen.prefs.mascotBriefDefaultOnV35 = true;

@@ -1,5 +1,5 @@
 /* SUNNY NOTE Clean Edition — network-first with offline cache fallback */
-const CACHE_NAME = 'sunny-note-clean-v35.0b-20261230';
+const CACHE_NAME = 'sunny-note-clean-v35.0c-20261230';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -17,8 +17,8 @@ const SHELL_ASSETS = [
   '../assets/sunny-vietjet-bust.png',
   '../assets/sunny-avatar.png',
   '../assets/sunny-point-right.png',
-  '../js/app.js?v=350b',
-  '../js/store.js?v=350',
+  '../js/app.js?v=350c',
+  '../js/store.js?v=350c',
   '../js/ink.js?v=350',
   '../js/shapes.js?v=350',
   '../js/extras.js?v=350',

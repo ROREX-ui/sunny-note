@@ -5,7 +5,7 @@ import {
   uid, isDarkBg, makePage, canUseLocalStorage, loadStateSync, loadState, saveState, saveStateSync,
   IS_CLEAN_STANDALONE, saveLocalMediaRecording, loadLocalMediaRecordings, deleteLocalMediaRecording,
   formatRelativeDate, plainTextFromHtml,
-} from './store.js?v=350';
+} from './store.js?v=350c';
 import {
   setupCanvas, drawTemplate, drawStroke, renderPageStrokes,
   getStrokeBBox, invalidateStrokeBBox, unionBBoxes, clearCanvasRegion,
@@ -611,7 +611,7 @@ function pushUiStateToServer(immediate = false, useBeacon = false) {
 }
 
 function flushEmergencySave(commitActiveStroke = false) {
-  if (!state.data) return;
+  if (!state.data || window.__sunnySuppressSaveOnWipe) return;
   if (commitActiveStroke && activePointer && activePointer.kind === 'draw'
     && activePointer.stroke && Array.isArray(activePointer.stroke.points)
     && activePointer.stroke.points.length >= 2 && activePointer.page) {
@@ -11217,7 +11217,8 @@ function bindV32Events() {
       window.SunnyAndroidBridge.resetAppData(false);
       return;
     }
-    try { localStorage.clear(); sessionStorage.clear(); } catch (_) {}
+    window.__sunnySuppressSaveOnWipe = true;
+    try { localStorage.clear(); sessionStorage.clear(); if (typeof window.name === 'string' && window.name.includes('SNotes')) window.name = ''; } catch (_) {}
     if ('indexedDB' in window && indexedDB.databases) {
       try {
         const dbs = await indexedDB.databases();
