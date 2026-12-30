@@ -1,5 +1,5 @@
 /* SUNNY NOTE V18 offline cache & safe in-app update service worker */
-const CACHE_NAME = 'sunny-note-v35.0c-20261230';
+const CACHE_NAME = 'sunny-note-v35.0d-20261230';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -18,7 +18,7 @@ const SHELL_ASSETS = [
   './assets/sunny-avatar.png',
   './assets/sunny-point-right.png',
   './js/app.js',
-  './js/store.js?v=350c',
+  './js/store.js?v=350d',
   './js/ink.js?v=350',
   './js/shapes.js?v=350',
   './js/extras.js?v=350',

@@ -12662,7 +12662,7 @@ function createDefaultState() {
       tabSide: 'left',
       showMascot: true,
       showBriefing: true,
-      mascotBriefDefaultOnV35: true,
+      mascotBriefDefaultOnV351: true,
       vocabLearned: {},
       studyDoneUnits: {},
       golfUnit: 'm',
@@ -12804,9 +12804,13 @@ function openDb(timeoutMs = 350) {
     };
     req.onsuccess = () => {
       clearTimeout(timer);
+      const db = req.result;
+      try { db.onversionchange = () => { try { db.close(); } catch (_) {} }; } catch (_) {}
       if (!settled) {
         settled = true;
-        resolve(req.result);
+        resolve(db);
+      } else {
+        try { db.close(); } catch (_) {}
       }
     };
     req.onerror = () => {
@@ -12901,10 +12905,10 @@ function normalizeLoadedState(chosen) {
   if (!['left', 'right'].includes(chosen.prefs.tabSide)) chosen.prefs.tabSide = 'left';
   if (typeof chosen.prefs.showMascot !== 'boolean') chosen.prefs.showMascot = true;
   if (typeof chosen.prefs.showBriefing !== 'boolean') chosen.prefs.showBriefing = true;
-  if (!prevPrefs.mascotBriefDefaultOnV35) {
+  if (prevPrefs.mascotBriefDefaultOnV351 !== true) {
     chosen.prefs.showMascot = true;
     chosen.prefs.showBriefing = true;
-    chosen.prefs.mascotBriefDefaultOnV35 = true;
+    chosen.prefs.mascotBriefDefaultOnV351 = true;
   }
   if (!['list', 'cards', 'board'].includes(chosen.prefs.todoLayout)) chosen.prefs.todoLayout = 'list';
   const pm = Number(chosen.prefs.pomoMinutes);
@@ -12924,6 +12928,38 @@ function normalizeLoadedState(chosen) {
   }
   memoryFallbackState = chosen;
   return chosen;
+}
+
+async function wipeAllLocalState() {
+  memoryFallbackState = null;
+  try { localStorage.clear(); } catch (_) {}
+  try { sessionStorage.clear(); } catch (_) {}
+  try { window.name = ''; } catch (_) {}
+  try {
+    const db = await openDb(800);
+    await new Promise((resolve) => {
+      try {
+        const tx = db.transaction(DB_STORE, 'readwrite');
+        tx.objectStore(DB_STORE).clear();
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+        tx.onabort = () => resolve();
+      } catch (_) { resolve(); }
+    });
+    try { db.close(); } catch (_) {}
+  } catch (_) {}
+  if (typeof indexedDB !== 'undefined' && indexedDB) {
+    const del = (name) => new Promise((resolve) => {
+      try {
+        const r = indexedDB.deleteDatabase(name);
+        r.onsuccess = () => resolve();
+        r.onerror = () => resolve();
+        r.onblocked = () => resolve();
+        setTimeout(resolve, 600);
+      } catch (_) { resolve(); }
+    });
+    await Promise.all([del(DB_NAME), del(MEDIA_DB_NAME)]);
+  }
 }
 
 function loadStateSync() {
@@ -31685,15 +31721,15 @@ function bindV32Events() {
       return;
     }
     window.__sunnySuppressSaveOnWipe = true;
-    try { localStorage.clear(); sessionStorage.clear(); if (typeof window.name === 'string' && window.name.includes('SNotes')) window.name = ''; } catch (_) {}
-    if ('indexedDB' in window && indexedDB.databases) {
+    await wipeAllLocalState();
+    if ('caches' in window) {
       try {
-        const dbs = await indexedDB.databases();
-        dbs.forEach((d) => { if (d.name) indexedDB.deleteDatabase(d.name); });
+        const ks = await caches.keys();
+        await Promise.all(ks.map((k) => caches.delete(k)));
       } catch (_) {}
     }
     showToast(trKo(state.lang, '모든 저장 자료를 삭제했습니다. 빈 수첩으로 다시 엽니다.', 'Đã xóa sạch dữ liệu.', 'All saved data cleared.'));
-    setTimeout(() => location.reload(), 700);
+    setTimeout(() => location.reload(), 500);
   });
   $('set-open-files-btn')?.addEventListener('click', openNotebookLmModal);
   $('set-join-share-btn')?.addEventListener('click', () => openModal('join-share-modal'));

@@ -2,10 +2,10 @@
 import {
   PAGE_W, PAGE_H, TEMPLATES, BACKGROUNDS, FOLDER_COLORS, PEN_COLORS, HL_COLORS, COLOR_FAMILIES,
   DEFAULT_CATEGORIES, ensureDefaultCategories,
-  uid, isDarkBg, makePage, canUseLocalStorage, loadStateSync, loadState, saveState, saveStateSync,
+  uid, isDarkBg, makePage, canUseLocalStorage, loadStateSync, loadState, saveState, saveStateSync, wipeAllLocalState,
   IS_CLEAN_STANDALONE, saveLocalMediaRecording, loadLocalMediaRecordings, deleteLocalMediaRecording,
   formatRelativeDate, plainTextFromHtml,
-} from './store.js?v=350c';
+} from './store.js?v=350d';
 import {
   setupCanvas, drawTemplate, drawStroke, renderPageStrokes,
   getStrokeBBox, invalidateStrokeBBox, unionBBoxes, clearCanvasRegion,
@@ -11218,15 +11218,15 @@ function bindV32Events() {
       return;
     }
     window.__sunnySuppressSaveOnWipe = true;
-    try { localStorage.clear(); sessionStorage.clear(); if (typeof window.name === 'string' && window.name.includes('SNotes')) window.name = ''; } catch (_) {}
-    if ('indexedDB' in window && indexedDB.databases) {
+    await wipeAllLocalState();
+    if ('caches' in window) {
       try {
-        const dbs = await indexedDB.databases();
-        dbs.forEach((d) => { if (d.name) indexedDB.deleteDatabase(d.name); });
+        const ks = await caches.keys();
+        await Promise.all(ks.map((k) => caches.delete(k)));
       } catch (_) {}
     }
     showToast(trKo(state.lang, '모든 저장 자료를 삭제했습니다. 빈 수첩으로 다시 엽니다.', 'Đã xóa sạch dữ liệu.', 'All saved data cleared.'));
-    setTimeout(() => location.reload(), 700);
+    setTimeout(() => location.reload(), 500);
   });
   $('set-open-files-btn')?.addEventListener('click', openNotebookLmModal);
   $('set-join-share-btn')?.addEventListener('click', () => openModal('join-share-modal'));

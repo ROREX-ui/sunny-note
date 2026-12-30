@@ -233,7 +233,7 @@ export function createDefaultState() {
       tabSide: 'left',
       showMascot: true,
       showBriefing: true,
-      mascotBriefDefaultOnV35: true,
+      mascotBriefDefaultOnV351: true,
       vocabLearned: {},
       studyDoneUnits: {},
       golfUnit: 'm',
@@ -375,9 +375,13 @@ function openDb(timeoutMs = 350) {
     };
     req.onsuccess = () => {
       clearTimeout(timer);
+      const db = req.result;
+      try { db.onversionchange = () => { try { db.close(); } catch (_) {} }; } catch (_) {}
       if (!settled) {
         settled = true;
-        resolve(req.result);
+        resolve(db);
+      } else {
+        try { db.close(); } catch (_) {}
       }
     };
     req.onerror = () => {
@@ -472,10 +476,10 @@ function normalizeLoadedState(chosen) {
   if (!['left', 'right'].includes(chosen.prefs.tabSide)) chosen.prefs.tabSide = 'left';
   if (typeof chosen.prefs.showMascot !== 'boolean') chosen.prefs.showMascot = true;
   if (typeof chosen.prefs.showBriefing !== 'boolean') chosen.prefs.showBriefing = true;
-  if (!prevPrefs.mascotBriefDefaultOnV35) {
+  if (prevPrefs.mascotBriefDefaultOnV351 !== true) {
     chosen.prefs.showMascot = true;
     chosen.prefs.showBriefing = true;
-    chosen.prefs.mascotBriefDefaultOnV35 = true;
+    chosen.prefs.mascotBriefDefaultOnV351 = true;
   }
   if (!['list', 'cards', 'board'].includes(chosen.prefs.todoLayout)) chosen.prefs.todoLayout = 'list';
   const pm = Number(chosen.prefs.pomoMinutes);
@@ -495,6 +499,38 @@ function normalizeLoadedState(chosen) {
   }
   memoryFallbackState = chosen;
   return chosen;
+}
+
+export async function wipeAllLocalState() {
+  memoryFallbackState = null;
+  try { localStorage.clear(); } catch (_) {}
+  try { sessionStorage.clear(); } catch (_) {}
+  try { window.name = ''; } catch (_) {}
+  try {
+    const db = await openDb(800);
+    await new Promise((resolve) => {
+      try {
+        const tx = db.transaction(DB_STORE, 'readwrite');
+        tx.objectStore(DB_STORE).clear();
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+        tx.onabort = () => resolve();
+      } catch (_) { resolve(); }
+    });
+    try { db.close(); } catch (_) {}
+  } catch (_) {}
+  if (typeof indexedDB !== 'undefined' && indexedDB) {
+    const del = (name) => new Promise((resolve) => {
+      try {
+        const r = indexedDB.deleteDatabase(name);
+        r.onsuccess = () => resolve();
+        r.onerror = () => resolve();
+        r.onblocked = () => resolve();
+        setTimeout(resolve, 600);
+      } catch (_) { resolve(); }
+    });
+    await Promise.all([del(DB_NAME), del(MEDIA_DB_NAME)]);
+  }
 }
 
 export function loadStateSync() {
