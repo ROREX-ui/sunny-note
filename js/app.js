@@ -5,15 +5,15 @@ import {
   uid, isDarkBg, makePage, canUseLocalStorage, loadStateSync, loadState, saveState, saveStateSync,
   IS_CLEAN_STANDALONE, saveLocalMediaRecording, loadLocalMediaRecordings, deleteLocalMediaRecording,
   formatRelativeDate, plainTextFromHtml,
-} from './store.js';
+} from './store.js?v=350';
 import {
   setupCanvas, drawTemplate, drawStroke, renderPageStrokes,
   getStrokeBBox, invalidateStrokeBBox, unionBBoxes, clearCanvasRegion,
   createLiveStrokeState, drawLiveStrokeStep, redrawCanvasRegion,
   capsuleBBox, strokeHitsCapsule, splitStrokeByCapsule, punchEraserCapsule,
   strokeHitsCircle, splitStrokeByCircle, pointInPolygon, getStrokesBounds, renderNoteThumbnail,
-} from './ink.js';
-import { straightenLine, recognizeNeatShape } from './shapes.js';
+} from './ink.js?v=350';
+import { straightenLine, recognizeNeatShape } from './shapes.js?v=350';
 import {
   APP_VERSION, APP_BUILD_ID, DEFAULT_SPEECH_LANGS, SPEECH_LANG_CATALOG,
   resolveEffectiveLang, defaultSpeechCodeForLang, speechItemLabel, trKo, tStr, applyDomTranslations,
@@ -25,12 +25,12 @@ import {
   EXPENSE_CATEGORIES, MEAL_SLOTS, FOOD_CATEGORY_TABS, FOOD_CALORIE_PRESETS,
   catDisplayLabel, foodGroupDisplay, foodDisplayName,
   inferFoodTags, analyzeChildNutrition, convertToKrw,
-} from './extras.js';
-import { STUDY_SUBJECTS, DEFAULT_STUDY_LINKS } from './study_data.js';
+} from './extras.js?v=350';
+import { STUDY_SUBJECTS, DEFAULT_STUDY_LINKS } from './study_data.js?v=350';
 import {
   VOCAB_CATEGORIES, getVocabItemsForSubject, getVocabTotalCount, getVocabCountsByCategory,
-} from './vocab_bank.js';
-import { renderGolfPane, stopGolfResources } from './golf.js';
+} from './vocab_bank.js?v=350';
+import { renderGolfPane, stopGolfResources } from './golf.js?v=350';
 
 const PEN_LABELS = { fountain: '납작 만년필', ballpoint: '볼펜', pencil: '연필', brush: '붓펜' };
 const CARD_COLOR_PAGES = [

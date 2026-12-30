@@ -1,10 +1,10 @@
 /* SUNNY NOTE Clean Edition — network-first with offline cache fallback */
-const CACHE_NAME = 'sunny-note-clean-v35.0-20261230';
+const CACHE_NAME = 'sunny-note-clean-v35.0b-20261230';
 const SHELL_ASSETS = [
   './',
   './index.html',
   './manifest-clean.webmanifest',
-  '../styles.css?v=350',
+  '../styles.css?v=350b',
   '../favicon.png',
   '../apple-touch-icon.png',
   '../icon-192.png',
@@ -17,14 +17,14 @@ const SHELL_ASSETS = [
   '../assets/sunny-vietjet-bust.png',
   '../assets/sunny-avatar.png',
   '../assets/sunny-point-right.png',
-  '../js/app.js?v=350',
-  '../js/store.js',
-  '../js/ink.js',
-  '../js/shapes.js',
-  '../js/extras.js',
-  '../js/vocab_bank.js',
-  '../js/study_data.js',
-  '../js/golf.js',
+  '../js/app.js?v=350b',
+  '../js/store.js?v=350',
+  '../js/ink.js?v=350',
+  '../js/shapes.js?v=350',
+  '../js/extras.js?v=350',
+  '../js/vocab_bank.js?v=350',
+  '../js/study_data.js?v=350',
+  '../js/golf.js?v=350',
 ];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(SHELL_ASSETS).catch(() => {})).then(() => self.skipWaiting()));

@@ -1,5 +1,5 @@
 /* SUNNY NOTE V18 offline cache & safe in-app update service worker */
-const CACHE_NAME = 'sunny-note-v35.0-20261230';
+const CACHE_NAME = 'sunny-note-v35.0b-20261230';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -18,13 +18,13 @@ const SHELL_ASSETS = [
   './assets/sunny-avatar.png',
   './assets/sunny-point-right.png',
   './js/app.js',
-  './js/store.js',
-  './js/ink.js',
-  './js/shapes.js',
-  './js/extras.js',
-  './js/vocab_bank.js',
-  './js/study_data.js',
-  './js/golf.js',
+  './js/store.js?v=350',
+  './js/ink.js?v=350',
+  './js/shapes.js?v=350',
+  './js/extras.js?v=350',
+  './js/vocab_bank.js?v=350',
+  './js/study_data.js?v=350',
+  './js/golf.js?v=350',
 ];
 
 self.addEventListener('install', (event) => {
