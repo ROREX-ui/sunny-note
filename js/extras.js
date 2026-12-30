@@ -2,8 +2,8 @@
  *  2-way note checklist <-> To-Do sync, .ics export/import, NotebookLM knowledge bundle.
  */
 
-export const APP_VERSION = '34.1.0';
-export const APP_BUILD_ID = '20261230-v34.1';
+export const APP_VERSION = '35.0.0';
+export const APP_BUILD_ID = '20261230-v35.0';
 
 export const DEFAULT_SPEECH_LANGS = [
   { code: 'ko-KR', short: 'ko', label: '한국어' },
@@ -2083,6 +2083,9 @@ export const KO_UI_MAP = {
   "교재 원본 문서 열기": {"vi": "Mở tài liệu gốc", "en": "Open Textbook Doc"},
   "내 휴대폰 교재 파일 추가": {"vi": "Thêm tệp tài liệu từ máy", "en": "Add Local Study File"},
   "마인드맵 트리": {"vi": "Sơ đồ tư duy", "en": "Mind Map Tree"},
+  "학습설정": {"vi": "Cài đặt học", "en": "Study Settings"},
+  "단어장": {"vi": "Từ vựng 5.000", "en": "Vocabulary"},
+  "회화": {"vi": "Hội thoại", "en": "Conversation"},
   "전체 펼치기": {"vi": "Mở rộng tất cả", "en": "Expand All"},
   "전체 접기": {"vi": "Thu gọn tất cả", "en": "Collapse All"},
   "해설 보기": {"vi": "Xem giải thích", "en": "Show Explanation"},

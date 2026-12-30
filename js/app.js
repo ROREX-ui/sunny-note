@@ -27,6 +27,10 @@ import {
   inferFoodTags, analyzeChildNutrition, convertToKrw,
 } from './extras.js';
 import { STUDY_SUBJECTS, DEFAULT_STUDY_LINKS } from './study_data.js';
+import {
+  VOCAB_CATEGORIES, getVocabItemsForSubject, getVocabTotalCount, getVocabCountsByCategory,
+} from './vocab_bank.js';
+import { renderGolfPane, stopGolfResources } from './golf.js';
 
 const PEN_LABELS = { fountain: '납작 만년필', ballpoint: '볼펜', pencil: '연필', brush: '붓펜' };
 const CARD_COLOR_PAGES = [
@@ -1143,7 +1147,9 @@ function renderHome() {
   const isSettings = state.filter === 'settings';
   const isStudy = state.filter === 'study';
   const isCategory = state.filter === 'category';
+  const isGolf = state.filter === 'golf';
 
+  if (!isGolf) stopGolfResources();
   if (!isDashboard && _briefingTtsActive) stopBriefingSpeech();
   $('home-view')?.classList.toggle('is-briefing-home', isDashboard);
 
@@ -1160,6 +1166,7 @@ function renderHome() {
   else if (isVoice) title = 'MEETING VOICE';
   else if (isStudy) title = trKo(state.lang, '학습', 'Học tập', 'Study');
   else if (isCategory) title = trKo(state.lang, '범주', 'Danh mục', 'Categories');
+  else if (isGolf) title = 'Golf';
   else if (isInfo) title = trKo(state.lang, 'INFO · 환율 · 비행 · 가계부 · 영양관리', 'INFO · Tỷ giá · Bay · Chi tiêu · Dinh dưỡng', 'INFO · FX · Flight · Expense · Nutrition');
   else if (state.filter === 'recordings') title = tStr(state.lang, 'nav_recordings', 'BLACK BOX');
   else if (isSchedule) title = trKo(state.lang, 'SKD. · 일정 관리', 'SKD. · Lịch trình', 'SKD. · Schedule');
@@ -1179,14 +1186,15 @@ function renderHome() {
   const todoPane = $('home-todo-pane');
   const infoPane = $('home-info-pane');
   const studyPane = $('home-study-pane');
+  const golfPane = $('home-golf-pane');
   const catPane = $('home-category-pane');
   const searchBox = $('home-search-box');
   const sortSel = $('note-sort-select');
   const layoutSeg = $('home-layout-seg');
-  const hideNoteControls = isDashboard || isSchedule || isTodo || isRecordings || isInfo || isSettings || isStudy || isCategory;
+  const hideNoteControls = isDashboard || isSchedule || isTodo || isRecordings || isInfo || isSettings || isStudy || isCategory || isGolf;
   const setPane = $('home-settings-pane');
   syncDiarySpineAndPrefsUI();
-  if (searchBox) searchBox.classList.toggle('hidden', isSchedule || isTodo || isRecordings || isInfo || isStudy || isCategory);
+  if (searchBox) searchBox.classList.toggle('hidden', isSchedule || isTodo || isRecordings || isInfo || isStudy || isCategory || isGolf);
   if (sortSel) sortSel.classList.toggle('hidden', hideNoteControls);
   if (layoutSeg) layoutSeg.classList.toggle('hidden', hideNoteControls);
 
@@ -1200,6 +1208,7 @@ function renderHome() {
     infoPane?.classList.add('hidden');
     setPane?.classList.add('hidden');
     studyPane?.classList.add('hidden');
+    golfPane?.classList.add('hidden');
     catPane?.classList.add('hidden');
     renderDashboardPane();
     return;
@@ -1212,12 +1221,31 @@ function renderHome() {
     todoPane?.classList.add('hidden');
     infoPane?.classList.add('hidden');
     setPane?.classList.add('hidden');
+    golfPane?.classList.add('hidden');
     catPane?.classList.add('hidden');
     studyPane?.classList.remove('hidden');
     renderStudyPane();
     return;
   }
   studyPane?.classList.add('hidden');
+
+  if (isGolf) {
+    splitBody?.classList.add('hidden');
+    schPane?.classList.add('hidden');
+    todoPane?.classList.add('hidden');
+    infoPane?.classList.add('hidden');
+    setPane?.classList.add('hidden');
+    studyPane?.classList.add('hidden');
+    catPane?.classList.add('hidden');
+    golfPane?.classList.remove('hidden');
+    renderGolfPane(golfPane, {
+      getData: () => state.data,
+      markDirty: (sync, opts) => markDirty(sync, opts),
+      showToast: (msg, ms) => showToast(msg, ms),
+    });
+    return;
+  }
+  golfPane?.classList.add('hidden');
 
   if (isCategory) {
     splitBody?.classList.add('hidden');
@@ -1226,6 +1254,7 @@ function renderHome() {
     infoPane?.classList.add('hidden');
     setPane?.classList.add('hidden');
     studyPane?.classList.add('hidden');
+    golfPane?.classList.add('hidden');
     catPane?.classList.remove('hidden');
     renderCategoryPane();
     return;
@@ -10658,9 +10687,10 @@ function syncDiarySpineAndPrefsUI() {
     : (f === 'video' || f === 'voice' || f === 'recordings') ? 'rec'
       : (f === 'study') ? 'study'
         : (f === 'category') ? 'cat'
-          : (f === 'info' || f === 'settings') ? 'more'
-            : (f === 'dashboard') ? 'todo'
-              : 'note';
+          : (f === 'golf') ? 'golf'
+            : (f === 'info' || f === 'settings') ? 'more'
+              : (f === 'dashboard') ? 'todo'
+                : 'note';
   document.querySelectorAll('#diary-spine .dtab[data-dtab]').forEach((b) => {
     b.classList.toggle('active', b.dataset.dtab === activeTab);
   });
@@ -11082,6 +11112,7 @@ function bindV32Events() {
       else if (tab === 'rec') state.filter = state.recTabMode === 'video' ? 'video' : 'voice';
       else if (tab === 'study') state.filter = 'study';
       else if (tab === 'cat') state.filter = 'category';
+      else if (tab === 'golf') state.filter = 'golf';
       else if (tab === 'more') state.filter = 'info';
       renderHome();
       if (tab === 'more' && (!state.data?.fxCache || Date.now() - (state.data.fxCache.updatedAt || 0) > 15 * 60 * 1000)) {
@@ -11147,11 +11178,13 @@ function bindV32Events() {
     state.data.prefs.showMascot = !(state.data.prefs.showMascot !== false);
     markDirty(true);
     renderSettingsInlinePane();
+    renderDashboardPane();
   });
   $('pref-brief-switch')?.addEventListener('click', () => {
     state.data.prefs.showBriefing = !(state.data.prefs.showBriefing !== false);
     markDirty(true);
     renderSettingsInlinePane();
+    renderDashboardPane();
   });
   $('pref-tabside-btn')?.addEventListener('click', () => {
     state.data.prefs.tabSide = state.data.prefs.tabSide === 'right' ? 'left' : 'right';
@@ -11208,13 +11241,34 @@ function bindV32Events() {
   $('exp-gallery-input')?.addEventListener('change', (e) => { handleExpenseImageFiles(e.target.files); e.target.value = ''; });
   $('exp-ocr-paste-submit')?.addEventListener('click', () => handleExpensePasteText($('exp-ocr-paste-text')?.value || ''));
 
-  // V33 #159 & #161: Study Pane controls
+  // V35: Study Pane controls & Top 학습설정 Modal
+  try {
+    if (new URLSearchParams(location.search).get('golf_scan') === '1') {
+      state.filter = 'golf';
+    }
+  } catch (_) {}
+  $('study-open-settings-btn')?.addEventListener('click', () => {
+    renderStudySettingsModal();
+    openModal('study-link-modal');
+  });
   $('study-add-file-btn')?.addEventListener('click', () => $('study-local-file-input')?.click());
-  $('study-local-file-input')?.addEventListener('change', (e) => { handleStudyFileUpload(e.target.files); e.target.value = ''; });
-  $('study-bind-nlm-btn')?.addEventListener('click', () => {
+  $('study-clear-files-btn')?.addEventListener('click', () => {
     const subj = state.studySubject || 'en';
-    const cur = state.data?.prefs?.studyLinks?.[subj]?.nlmUrl || DEFAULT_STUDY_LINKS[subj]?.nlmUrl || '';
-    if ($('study-nlm-url-input')) $('study-nlm-url-input').value = cur;
+    const cnt = (state.data?.studyFiles || []).filter((x) => x && x.subject === subj).length;
+    if (!cnt) { showToast('삭제할 교재 파일이 없습니다.'); return; }
+    if (!confirm('이 과목에 올린 휴대폰 교재 파일을 모두 삭제할까요?')) return;
+    state.data.studyFiles = (state.data.studyFiles || []).filter((x) => x.subject !== subj);
+    markDirty(true, { fullSync: true });
+    renderStudySettingsModal();
+    showToast('올린 교재 파일을 모두 삭제했습니다.');
+  });
+  $('study-local-file-input')?.addEventListener('change', (e) => {
+    handleStudyFileUpload(e.target.files);
+    e.target.value = '';
+    renderStudySettingsModal();
+  });
+  $('study-bind-nlm-btn')?.addEventListener('click', () => {
+    renderStudySettingsModal();
     openModal('study-link-modal');
   });
   $('study-nlm-url-save-btn')?.addEventListener('click', () => {
@@ -12040,12 +12094,77 @@ function handleStudyFileUpload(fileList) {
   showToast(trKo(state.lang, `교재 파일 ${files.length}개를 연결했습니다.`, `Đã thêm ${files.length} tệp tài liệu.`, `Added ${files.length} study file(s).`));
 }
 
+function renderStudySettingsModal() {
+  const subjKeys = ['en', 'ko', 'vi', 'es', 'arch_mech'];
+  const subjId = subjKeys.includes(state.studySubject) ? state.studySubject : 'en';
+  const subj = STUDY_SUBJECTS[subjId];
+  if (!subj) return;
+  const customLink = state.data?.prefs?.studyLinks?.[subjId] || null;
+  const linkInfo = { ...(DEFAULT_STUDY_LINKS[subjId] || {}), ...(customLink || {}) };
+  const sLabel = state.lang === 'vi' ? subj.titleVi : state.lang === 'en' ? subj.titleEn : subj.title;
+  if ($('study-zone-title')) $('study-zone-title').textContent = `${sLabel} · ${trKo(state.lang, '학습설정', 'Cài đặt học', 'Study Settings')}`;
+  if ($('study-nlm-url-input')) $('study-nlm-url-input').value = linkInfo.nlmUrl || '';
+  const nlmA = $('study-open-nlm-link');
+  if (nlmA) nlmA.href = linkInfo.nlmUrl || 'https://notebook.google.com/notebook/e5c2b4d4-b794-4f61-bf8f-637c3cc3c49b';
+  const docA = $('study-open-doc-link');
+  if (docA) {
+    if (linkInfo.docUrl) { docA.href = linkInfo.docUrl; docA.classList.remove('hidden'); }
+    else docA.classList.add('hidden');
+  }
+  const files = (state.data?.studyFiles || []).filter((x) => x && x.subject === subjId);
+  if ($('study-files-count-badge')) $('study-files-count-badge').textContent = `${files.length}개`;
+  const clrBtn = $('study-clear-files-btn');
+  if (clrBtn) clrBtn.disabled = files.length === 0;
+  const filesWrap = $('study-local-files-list');
+  if (filesWrap) {
+    filesWrap.innerHTML = '';
+    if (!files.length) {
+      const empty = document.createElement('div');
+      empty.className = 'muted-small';
+      empty.textContent = '아직 추가한 휴대폰 교재 파일이 없습니다.';
+      filesWrap.appendChild(empty);
+    } else {
+      for (const sf of files) {
+        const row = document.createElement('div');
+        row.className = 'study-local-file-row';
+        const nm = document.createElement('span');
+        nm.textContent = `${sf.name} (${Math.max(1, Math.round((sf.sizeBytes || 0) / 1024))} KB)`;
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'danger-btn sm';
+        del.textContent = '삭제';
+        del.addEventListener('click', () => {
+          state.data.studyFiles = (state.data.studyFiles || []).filter((x) => x.id !== sf.id);
+          markDirty(true, { fullSync: true });
+          renderStudySettingsModal();
+          showToast('교재 파일을 삭제했습니다.');
+        });
+        row.append(nm, del);
+        filesWrap.appendChild(row);
+      }
+    }
+  }
+}
+
+function getStudyDoneMap(subjId) {
+  if (!state.data.prefs.studyDoneUnits || typeof state.data.prefs.studyDoneUnits !== 'object') state.data.prefs.studyDoneUnits = {};
+  if (!state.data.prefs.studyDoneUnits[subjId]) state.data.prefs.studyDoneUnits[subjId] = {};
+  return state.data.prefs.studyDoneUnits[subjId];
+}
+
+function getVocabLearnedMap(subjId) {
+  if (!state.data.prefs.vocabLearned || typeof state.data.prefs.vocabLearned !== 'object') state.data.prefs.vocabLearned = {};
+  if (!state.data.prefs.vocabLearned[subjId]) state.data.prefs.vocabLearned[subjId] = {};
+  return state.data.prefs.vocabLearned[subjId];
+}
+
 function renderStudyPane() {
   const subjKeys = ['en', 'ko', 'vi', 'es', 'arch_mech'];
   const subjId = subjKeys.includes(state.studySubject) ? state.studySubject : 'en';
   const subj = STUDY_SUBJECTS[subjId];
   if (!subj) return;
 
+  const isArch = subjId === 'arch_mech';
   const pillsWrap = $('study-subject-pills');
   if (pillsWrap) {
     pillsWrap.innerHTML = '';
@@ -12058,143 +12177,81 @@ function renderStudyPane() {
       b.addEventListener('click', () => {
         state.studySubject = k;
         state.studyMode = 'mindmap';
+        state.studyGrammarChapter = 'all';
+        state.studyVocabCat = 'all';
+        state.studyVocabPage = 0;
         renderStudyPane();
       });
       pillsWrap.appendChild(b);
     }
   }
 
-  const customLink = state.data?.prefs?.studyLinks?.[subjId] || null;
-  const linkInfo = { ...(DEFAULT_STUDY_LINKS[subjId] || {}), ...(customLink || {}) };
-  if ($('study-zone-title')) $('study-zone-title').textContent = `${state.lang === 'vi' ? subj.titleVi : state.lang === 'en' ? subj.titleEn : subj.title} · NotebookLM`;
-  const nlmA = $('study-open-nlm-link');
-  if (nlmA) nlmA.href = linkInfo.nlmUrl || 'https://notebook.google.com/notebook/e5c2b4d4-b794-4f61-bf8f-637c3cc3c49b';
-  const docA = $('study-open-doc-link');
-  if (docA) {
-    if (linkInfo.docUrl) { docA.href = linkInfo.docUrl; docA.classList.remove('hidden'); }
-    else docA.classList.add('hidden');
-  }
+  // Keep settings modal synced if open
+  const settingsBtnLabel = $('study-settings-btn-label');
+  if (settingsBtnLabel) settingsBtnLabel.textContent = trKo(state.lang, '학습설정', 'Cài đặt học', 'Study Settings');
+  if (!$('study-link-modal')?.classList.contains('hidden')) renderStudySettingsModal();
 
-  const files = (state.data?.studyFiles || []).filter((x) => x && x.subject === subjId);
-  const moreSlot = $('study-card-more-slot');
-  if (moreSlot) {
-    moreSlot.innerHTML = '';
-    moreSlot.appendChild(makeMoreDotsButton(trKo(state.lang, '더보기', 'Thêm tùy chọn', 'More actions'), () => [
-      {
-        label: trKo(state.lang, 'NotebookLM 세션 주소 변경', 'Đổi liên kết NotebookLM', 'Change NotebookLM Link'),
-        onClick: () => {
-          if ($('study-nlm-url-input')) $('study-nlm-url-input').value = linkInfo.nlmUrl || '';
-          openModal('study-link-modal');
-        },
-      },
-      linkInfo.docUrl
-        ? {
-            label: trKo(state.lang, '교재 원본 구글 문서 열기', 'Mở tài liệu Google Docs', 'Open Google Doc'),
-            onClick: () => window.open(linkInfo.docUrl, '_blank', 'noopener'),
-          }
-        : null,
-      {
-        label: trKo(state.lang, '내 휴대폰 교재 파일 추가', 'Thêm tệp tài liệu từ máy', 'Add Local Study File'),
-        onClick: () => $('study-local-file-input')?.click(),
-      },
-      files.length > 0
-        ? {
-            label: trKo(state.lang, `올린 휴대폰 교재 전체 삭제 (${files.length}개)`, `Xóa tất cả tệp đã thêm (${files.length})`, `Clear Local Files (${files.length})`),
-            danger: true,
-            sepBefore: true,
-            onClick: () => {
-              if (!confirm('이 과목에 올린 휴대폰 교재 파일을 모두 삭제할까요?')) return;
-              state.data.studyFiles = (state.data.studyFiles || []).filter((x) => x.subject !== subjId);
-              markDirty(true, { fullSync: true });
-              renderStudyPane();
-              showToast('올린 교재 파일을 모두 삭제했습니다.');
-            },
-          }
-        : null,
-      customLink
-        ? {
-            label: trKo(state.lang, '기본 STUDY 주소로 초기화', 'Đặt lại về sổ STUDY mặc định', 'Reset NotebookLM URL'),
-            danger: true,
-            sepBefore: files.length === 0,
-            onClick: () => {
-              delete state.data.prefs.studyLinks[subjId];
-              markDirty(true, { fullSync: true });
-              renderStudyPane();
-              showToast('기본 STUDY 노트북 주소로 초기화했습니다.');
-            },
-          }
-        : null,
-    ]));
-  }
-
-  const filesWrap = $('study-local-files-list');
-  if (filesWrap) {
-    filesWrap.innerHTML = '';
-    for (const sf of files) {
-      const row = document.createElement('div');
-      row.className = 'study-local-file-row';
-      const nm = document.createElement('span');
-      nm.textContent = `${sf.name} (${Math.max(1, Math.round((sf.sizeBytes || 0) / 1024))} KB)`;
-      const fMore = makeMoreDotsButton(trKo(state.lang, '더보기', 'Thêm tùy chọn', 'More actions'), () => [
-        {
-          label: trKo(state.lang, '파일 삭제', 'Xóa tệp', 'Delete File'),
-          danger: true,
-          onClick: () => {
-            state.data.studyFiles = (state.data.studyFiles || []).filter((x) => x.id !== sf.id);
-            markDirty(true, { fullSync: true });
-            renderStudyPane();
-            showToast(trKo(state.lang, '교재 파일을 삭제했습니다.', 'Đã xóa tệp tài liệu.', 'File deleted.'));
-          },
-        },
-        files.length >= 2
-          ? {
-              label: trKo(state.lang, '이 과목 올린 파일 전체 삭제', 'Xóa tất cả tệp môn này', 'Clear All Subject Files'),
-              danger: true,
-              sepBefore: true,
-              onClick: () => {
-                if (!confirm('이 과목에 올린 휴대폰 교재 파일을 모두 삭제할까요?')) return;
-                state.data.studyFiles = (state.data.studyFiles || []).filter((x) => x.subject !== subjId);
-                markDirty(true, { fullSync: true });
-                renderStudyPane();
-                showToast('올린 교재 파일을 모두 삭제했습니다.');
-              },
-            }
-          : null,
-      ]);
-      row.append(nm, fMore);
-      filesWrap.appendChild(row);
-    }
-  }
-
-  const isArch = subjId === 'arch_mech';
+  // Top mode bar (equal-width grid)
   const modes = isArch
     ? [
         { id: 'mindmap', label: trKo(state.lang, '마인드맵 트리', 'Sơ đồ tư duy', 'Mind Map Tree') },
-        { id: 'chapters', label: trKo(state.lang, '단원별 핵심 공식 · 이론', 'Công thức · Lý thuyết', 'Formulas & Theory') },
-        { id: 'examQuiz', label: trKo(state.lang, '기출 유형 실전 시험', 'Đề thi trắc nghiệm', 'Practice Exam') },
+        { id: 'chapters', label: trKo(state.lang, '공식 · 이론 전권', 'Công thức · Lý thuyết', 'Full Theory') },
+        { id: 'examQuiz', label: trKo(state.lang, '기출 실전 시험', 'Đề thi trắc nghiệm', 'Practice Exam') },
       ]
     : [
         { id: 'mindmap', label: trKo(state.lang, '마인드맵 트리', 'Sơ đồ tư duy', 'Mind Map Tree') },
+        { id: 'vocabBook', label: trKo(state.lang, '단어장', 'Từ vựng', 'Vocabulary') },
         { id: 'grammar', label: trKo(state.lang, '문법 교육', 'Ngữ pháp', 'Grammar') },
-        { id: 'conv', label: trKo(state.lang, '일상 회화', 'Giao tiếp', 'Conversation') },
-        { id: 'market', label: trKo(state.lang, '시장', 'Chợ', 'Market') },
-        { id: 'shopping', label: trKo(state.lang, '쇼핑', 'Mua sắm', 'Shopping') },
-        { id: 'dining', label: trKo(state.lang, '식당', 'Nhà hàng', 'Dining') },
-        { id: 'vocabQuiz', label: trKo(state.lang, '단어 시험', 'Kiểm tra từ vựng', 'Vocab Quiz') },
+        { id: 'conversation', label: trKo(state.lang, '회화', 'Hội thoại', 'Conversation') },
+        { id: 'vocabQuiz', label: trKo(state.lang, '단어 시험', 'Kiểm tra từ', 'Vocab Quiz') },
         { id: 'grammarQuiz', label: trKo(state.lang, '문법 시험', 'Kiểm tra ngữ pháp', 'Grammar Quiz') },
       ];
   if (!modes.some((m) => m.id === state.studyMode)) state.studyMode = modes[0].id;
 
   const modeWrap = $('study-mode-tabs');
   if (modeWrap) {
+    modeWrap.className = `study-mode-tabs ${isArch ? 'cols-3' : 'cols-6'}`;
     modeWrap.innerHTML = '';
     for (const m of modes) {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = `study-pill${state.studyMode === m.id ? ' active' : ''}`;
       b.textContent = m.label;
-      b.addEventListener('click', () => { state.studyMode = m.id; renderStudyPane(); });
+      b.addEventListener('click', () => {
+        state.studyMode = m.id;
+        renderStudyPane();
+      });
       modeWrap.appendChild(b);
+    }
+  }
+
+  // Conversation Subgroups (#176): 일상 회화 · 시장 · 쇼핑 · 식당
+  const subWrap = $('study-submode-tabs');
+  if (subWrap) {
+    if (!isArch && state.studyMode === 'conversation') {
+      subWrap.className = 'study-submode-tabs cols-4';
+      subWrap.innerHTML = '';
+      const subItems = [
+        { id: 'conv', label: trKo(state.lang, '일상 회화', 'Hàng ngày', 'Daily') },
+        { id: 'market', label: trKo(state.lang, '시장', 'Chợ', 'Market') },
+        { id: 'shopping', label: trKo(state.lang, '쇼핑', 'Mua sắm', 'Shopping') },
+        { id: 'dining', label: trKo(state.lang, '식당', 'Nhà hàng', 'Dining') },
+      ];
+      if (!subItems.some((s) => s.id === state.studyConvSub)) state.studyConvSub = 'conv';
+      for (const sm of subItems) {
+        const sb = document.createElement('button');
+        sb.type = 'button';
+        sb.className = `study-pill sub${state.studyConvSub === sm.id ? ' active' : ''}`;
+        sb.textContent = sm.label;
+        sb.addEventListener('click', () => {
+          state.studyConvSub = sm.id;
+          renderStudyPane();
+        });
+        subWrap.appendChild(sb);
+      }
+    } else {
+      subWrap.className = 'study-submode-tabs hidden';
+      subWrap.innerHTML = '';
     }
   }
 
@@ -12202,47 +12259,97 @@ function renderStudyPane() {
   if (!area) return;
   area.innerHTML = '';
 
-  const renderMindMapTree = () => {
-    const tree = isArch ? (subj.mindmapTree || []) : (subj.grammarTree || []);
+  const curChapters = subj.curriculumChapters || [];
+  const allUnits = isArch ? (subj.chapters || []) : (subj.grammar || []);
+  const unitById = new Map(allUnits.map((u) => [u.id, u]));
+  const doneMap = getStudyDoneMap(subjId);
+
+  // 1) Textbook TOC & Prerequisite Sequence Mind Map Tree (#174)
+  if (state.studyMode === 'mindmap') {
     if (!state.mmExpanded) state.mmExpanded = {};
     if (!state.mmExpanded[subjId]) {
       const init = {};
-      tree.forEach((_, idx) => { init[idx] = idx < 2; });
+      curChapters.forEach((ch, idx) => { init[ch.id] = idx < 2; });
       state.mmExpanded[subjId] = init;
     }
+    if (!state.mmUnitOpen) state.mmUnitOpen = {};
     const expMap = state.mmExpanded[subjId];
-    const allOpen = tree.length > 0 && tree.every((_, idx) => !!expMap[idx]);
+    const totalUnits = allUnits.length;
+    const doneUnits = allUnits.filter((u) => !!doneMap[u.id]).length;
+    const pct = totalUnits > 0 ? Math.round((doneUnits / totalUnits) * 100) : 0;
+    const allOpen = curChapters.length > 0 && curChapters.every((ch) => !!expMap[ch.id]);
 
     const wrap = document.createElement('div');
     wrap.className = 'mm-tree-wrap';
 
-    const bar = document.createElement('div');
-    bar.className = 'mm-tree-toolbar';
-    const titleEl = document.createElement('div');
-    titleEl.className = 'mm-tree-title';
-    titleEl.textContent = isArch
-      ? trKo(state.lang, '기초 베이스(0단계) → 심화(6단계) 마인드맵 트리', 'Sơ đồ cơ bản (0) → nâng cao (6)', 'Foundations (0) → Advanced (6) Mind Map')
-      : trKo(state.lang, '핵심 문법 단계별 마인드맵 트리 (1~5단계)', 'Sơ đồ ngữ pháp theo từng bước (1~5)', 'Step-by-step Grammar Mind Map (1–5)');
-    const toggleAllBtn = document.createElement('button');
-    toggleAllBtn.type = 'button';
-    toggleAllBtn.className = 'study-explain-toggle-btn';
-    toggleAllBtn.textContent = allOpen
-      ? trKo(state.lang, '전체 접기', 'Thu gọn tất cả', 'Collapse All')
-      : trKo(state.lang, '전체 펼치기', 'Mở rộng tất cả', 'Expand All');
-    toggleAllBtn.addEventListener('click', () => {
+    // Textbook Root Hero Node
+    const hero = document.createElement('div');
+    hero.className = 'mm-toc-hero';
+    const subjTitle = state.lang === 'vi' ? subj.titleVi : state.lang === 'en' ? subj.titleEn : subj.title;
+    hero.innerHTML = `
+      <div class="mm-toc-hero-top">
+        <div>
+          <div class="mm-toc-root-label">교과서 목차 마인드맵 · 순서대로 이어지는 전체 과정</div>
+          <div class="mm-toc-hero-title">${escapeHtml(subjTitle)} 전체 목차 (${curChapters.length}개 대단원 · ${totalUnits}개 세부 단원)</div>
+        </div>
+        <button type="button" id="mm-toggle-all-btn" class="secondary-btn sm" style="flex-shrink:0">${allOpen ? '전체 접기' : '전체 펼치기'}</button>
+      </div>
+      <div class="mm-toc-progress-track"><div class="mm-toc-progress-fill" style="width:${pct}%"></div></div>
+      <div class="mm-toc-hero-meta">
+        <span>학습 진도: <strong>${doneUnits} / ${totalUnits}단원 완료 (${pct}%)</strong></span>
+        <span>${isArch ? '기초 → 역학 전 범위' : '단어장 ' + getVocabTotalCount().toLocaleString() + '단어 포함'}</span>
+      </div>
+    `;
+    wrap.appendChild(hero);
+    hero.querySelector('#mm-toggle-all-btn')?.addEventListener('click', () => {
       const next = !allOpen;
-      tree.forEach((_, idx) => { expMap[idx] = next; });
+      curChapters.forEach((ch) => { expMap[ch.id] = next; });
       renderStudyPane();
     });
-    bar.append(titleEl, toggleAllBtn);
-    wrap.appendChild(bar);
 
+    // Sequential Prerequisite Flow Map (제1장 → 제2장 → ... → 제N장)
+    const seqPanel = document.createElement('div');
+    seqPanel.className = 'mm-seq-panel';
+    const seqHead = document.createElement('div');
+    seqHead.className = 'mm-seq-head';
+    seqHead.textContent = '학습 필수 순서도 (앞 단원을 눌러 펼친 뒤 순서대로 따라가세요)';
+    seqPanel.appendChild(seqHead);
+    const seqFlow = document.createElement('div');
+    seqFlow.className = 'mm-seq-flow';
+    curChapters.forEach((ch, idx) => {
+      const cUnits = (ch.unitIds || []).map((id) => unitById.get(id)).filter(Boolean);
+      const cDone = cUnits.filter((u) => !!doneMap[u.id]).length;
+      const isComplete = cUnits.length > 0 && cDone === cUnits.length;
+      const nodeBtn = document.createElement('button');
+      nodeBtn.type = 'button';
+      nodeBtn.className = `mm-seq-node${expMap[ch.id] ? ' active' : ''}${isComplete ? ' done' : ''}`;
+      nodeBtn.innerHTML = `
+        <div class="mm-seq-num"><span>${escapeHtml(ch.stage)}${idx < curChapters.length - 1 ? ' →' : ''}</span><span>${cDone}/${cUnits.length}</span></div>
+        <div class="mm-seq-name">${escapeHtml(ch.title)}</div>
+      `;
+      nodeBtn.addEventListener('click', () => {
+        expMap[ch.id] = true;
+        renderStudyPane();
+        setTimeout(() => {
+          document.getElementById(`mm-ch-${ch.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 40);
+      });
+      seqFlow.appendChild(nodeBtn);
+    });
+    seqPanel.appendChild(seqFlow);
+    wrap.appendChild(seqPanel);
+
+    // Branching Trunk Tree
     const trunk = document.createElement('div');
     trunk.className = 'mm-tree-trunk';
-    tree.forEach((st, idx) => {
-      const isOpen = !!expMap[idx];
+    curChapters.forEach((ch, idx) => {
+      const isOpen = !!expMap[ch.id];
+      const cUnits = (ch.unitIds || []).map((id) => unitById.get(id)).filter(Boolean);
+      const cDone = cUnits.filter((u) => !!doneMap[u.id]).length;
+
       const node = document.createElement('div');
       node.className = `mm-stage-node${isOpen ? ' open' : ''}`;
+      node.id = `mm-ch-${ch.id}`;
 
       const tog = document.createElement('button');
       tog.type = 'button';
@@ -12250,71 +12357,296 @@ function renderStudyPane() {
       tog.innerHTML = `
         <div class="mm-stage-head-left">
           <div class="mm-stage-title-row">
-            <span class="mm-stage-badge">${escapeHtml(st.stage || `${idx + 1}단계`)}</span>
-            <span class="mm-stage-name">${escapeHtml(st.title || '')}</span>
+            <span class="mm-stage-badge">${escapeHtml(ch.stage)} · 순서 ${idx + 1}</span>
+            <span class="mm-stage-name">${escapeHtml(ch.title)}</span>
+            <span class="collection-pill">${cDone}/${cUnits.length}</span>
           </div>
-          ${st.whyFirst ? `<div class="mm-stage-why">${escapeHtml(st.whyFirst)}</div>` : ''}
+          ${ch.whyFirst ? `<div class="mm-stage-why">${escapeHtml(ch.whyFirst)}</div>` : ''}
+          <div class="mm-prereq-ribbon">
+            <span class="mm-prereq-chip">선수: ${escapeHtml(ch.prereqFrom || '기초')}</span>
+            <span class="mm-prereq-chip next">연결: ${escapeHtml(ch.leadsTo || '다음 단원')}</span>
+          </div>
         </div>
         <span class="mm-stage-chev" aria-hidden="true">›</span>
       `;
       tog.addEventListener('click', () => {
-        expMap[idx] = !expMap[idx];
+        expMap[ch.id] = !expMap[ch.id];
         renderStudyPane();
       });
       node.appendChild(tog);
 
       if (isOpen) {
-        const bList = document.createElement('div');
-        bList.className = 'mm-branch-list';
-        for (const br of (st.branches || [])) {
-          const bc = document.createElement('div');
-          bc.className = 'mm-branch-card';
-          const bt = document.createElement('div');
-          bt.className = 'mm-branch-title';
-          bt.textContent = br.title || '';
-          bc.appendChild(bt);
-          if (br.formula) {
-            const fm = document.createElement('code');
-            fm.className = 'mm-branch-formula';
-            fm.textContent = br.formula;
-            bc.appendChild(fm);
+        const uGrid = document.createElement('div');
+        uGrid.className = 'mm-unit-grid';
+        for (const u of cUnits) {
+          const isDone = !!doneMap[u.id];
+          const isUnitOpen = !!state.mmUnitOpen[u.id];
+          const uNode = document.createElement('div');
+          uNode.className = `mm-unit-node${isDone ? ' is-done' : ''}`;
+
+          const uHead = document.createElement('button');
+          uHead.type = 'button';
+          uHead.className = 'mm-unit-head';
+          uHead.innerHTML = `
+            <div class="mm-unit-head-left">
+              <span class="mm-unit-code">${escapeHtml(u.unitCode || '')}</span>
+              <span class="mm-unit-title">${escapeHtml(u.title || '')}</span>
+            </div>
+            <span class="mm-stage-chev" style="${isUnitOpen ? 'transform:rotate(90deg)' : ''}">›</span>
+          `;
+          uHead.addEventListener('click', () => {
+            state.mmUnitOpen[u.id] = !state.mmUnitOpen[u.id];
+            renderStudyPane();
+          });
+          uNode.appendChild(uHead);
+
+          if (isUnitOpen) {
+            const ub = document.createElement('div');
+            ub.className = 'mm-unit-body';
+            if (isArch) {
+              if (u.summary) ub.innerHTML += `<div class="study-phrase-mean">${escapeHtml(u.summary)}</div>`;
+              for (const fm of (u.formulas || [])) {
+                ub.innerHTML += `<div class="study-formula-row"><strong>${escapeHtml(fm.name)}</strong><code>${escapeHtml(fm.formula)}</code><div class="muted-small">${escapeHtml(fm.note || '')}</div></div>`;
+              }
+            } else {
+              if (u.pattern) ub.innerHTML += `<code class="mm-branch-formula">${escapeHtml(u.pattern)}</code>`;
+              const expTxt = state.lang === 'vi' ? u.explainVi : state.lang === 'en' ? u.explainEn : u.explainKo;
+              if (expTxt) ub.innerHTML += `<div class="mm-branch-point">${escapeHtml(expTxt)}</div>`;
+              if (u.pitfall) ub.innerHTML += `<div class="mm-pitfall-box"><strong>함정 주의:</strong> ${escapeHtml(u.pitfall)}</div>`;
+              for (const ex of (u.examples || []).slice(0, 2)) {
+                const exRow = document.createElement('div');
+                exRow.className = 'mm-branch-ex';
+                const exTxt = document.createElement('div');
+                exTxt.className = 'mm-branch-ex-txt';
+                exTxt.innerHTML = `<strong>${escapeHtml(ex.text)}</strong><small>${escapeHtml(state.lang === 'vi' ? ex.vi : state.lang === 'en' ? ex.en : ex.ko)}</small>`;
+                const sp = document.createElement('button');
+                sp.type = 'button';
+                sp.className = 'lg-dark lg-mini-btn';
+                sp.textContent = trKo(state.lang, '발음 듣기', 'Nghe', 'Listen');
+                sp.addEventListener('click', () => speakSunnyText(ex.text, subj.ttsLang, false));
+                exRow.append(exTxt, sp);
+                ub.appendChild(exRow);
+              }
+            }
+            const foot = document.createElement('div');
+            foot.className = 'equal-btn-grid cols-2';
+            const doneBtn = document.createElement('button');
+            doneBtn.type = 'button';
+            doneBtn.className = `mm-done-btn${isDone ? ' is-done' : ''}`;
+            doneBtn.textContent = isDone ? '학습 완료됨 ✓' : '학습 완료 표시';
+            doneBtn.addEventListener('click', () => {
+              if (doneMap[u.id]) delete doneMap[u.id];
+              else doneMap[u.id] = 1;
+              markDirty(false);
+              renderStudyPane();
+            });
+            const goBtn = document.createElement('button');
+            goBtn.type = 'button';
+            goBtn.className = 'secondary-btn sm';
+            goBtn.textContent = isArch ? '이 장 이론 보기 →' : '이 장 문법 보기 →';
+            goBtn.addEventListener('click', () => {
+              state.studyGrammarChapter = ch.id;
+              state.studyMode = isArch ? 'chapters' : 'grammar';
+              renderStudyPane();
+            });
+            foot.append(doneBtn, goBtn);
+            ub.appendChild(foot);
+            uNode.appendChild(ub);
           }
-          if (br.point) {
-            const pt = document.createElement('div');
-            pt.className = 'mm-branch-point';
-            pt.textContent = br.point;
-            bc.appendChild(pt);
-          }
-          if (br.example) {
-            const exRow = document.createElement('div');
-            exRow.className = 'mm-branch-ex';
-            const exTxt = document.createElement('div');
-            exTxt.className = 'mm-branch-ex-txt';
-            exTxt.innerHTML = `<strong>${escapeHtml(br.example)}</strong>${br.exampleMeaning ? `<small>${escapeHtml(br.exampleMeaning)}</small>` : ''}`;
-            const sp = document.createElement('button');
-            sp.type = 'button';
-            sp.className = 'lg-dark lg-mini-btn';
-            sp.textContent = trKo(state.lang, '발음 듣기', 'Nghe', 'Listen');
-            sp.addEventListener('click', () => speakSunnyText(br.example, subj.ttsLang, false));
-            exRow.append(exTxt, sp);
-            bc.appendChild(exRow);
-          }
-          bList.appendChild(bc);
+          uGrid.appendChild(uNode);
         }
-        node.appendChild(bList);
+        node.appendChild(uGrid);
       }
       trunk.appendChild(node);
     });
     wrap.appendChild(trunk);
     area.appendChild(wrap);
-  };
-
-  if (state.studyMode === 'mindmap') {
-    renderMindMapTree();
     return;
   }
 
-  const renderQuizList = (quizKey, list) => {
+  // 2) 5,000+ Categorized Vocabulary Book (#175)
+  if (!isArch && state.studyMode === 'vocabBook') {
+    const allVocab = getVocabItemsForSubject(subjId);
+    const counts = getVocabCountsByCategory();
+    const learnedMap = getVocabLearnedMap(subjId);
+    const learnedTotal = allVocab.filter((w) => !!learnedMap[w.id]).length;
+    const catId = state.studyVocabCat || 'all';
+    const filterMode = state.studyVocabFilter || 'all'; // all | todo | learned
+    const q = (state.studyVocabSearch || '').trim().toLowerCase();
+    const pageSize = 50;
+
+    // Optional mini-quiz built from current category
+    if (state.studyVocabMiniQuiz && state.studyVocabMiniQuiz.subjId === subjId && state.studyVocabMiniQuiz.items.length) {
+      const mq = state.studyVocabMiniQuiz;
+      const backBtn = document.createElement('button');
+      backBtn.type = 'button';
+      backBtn.className = 'secondary-btn sm';
+      backBtn.textContent = '← 단어장으로 돌아가기';
+      backBtn.addEventListener('click', () => { state.studyVocabMiniQuiz = null; renderStudyPane(); });
+      area.appendChild(backBtn);
+      renderQuizIntoArea(`vmini_${mq.cat}`, mq.items);
+      return;
+    }
+
+    const toolbar = document.createElement('div');
+    toolbar.className = 'study-card vocab-toolbar';
+    toolbar.innerHTML = `
+      <div class="set-card-head">
+        <strong>구분별 단어장 (전체 ${allVocab.length.toLocaleString()}단어)</strong>
+        <span class="collection-pill">외움 ${learnedTotal.toLocaleString()} / ${allVocab.length.toLocaleString()}</span>
+      </div>
+      <div class="vocab-search-row">
+        <input id="vocab-search-inp" type="search" class="field-input" placeholder="단어·뜻 검색 (영어·한국어·베트남어·스페인어)" value="${escapeHtml(state.studyVocabSearch || '')}">
+        <button type="button" id="vocab-search-clear" class="secondary-btn sm">초기화</button>
+      </div>
+    `;
+    const fBar = document.createElement('div');
+    fBar.className = 'equal-pill-grid cols-4';
+    for (const fm of [
+      { id: 'all', label: '전체 보기' },
+      { id: 'todo', label: '안 외운 단어' },
+      { id: 'learned', label: '외운 단어' },
+      { id: 'quiz20', label: '이 구분 20문제' },
+    ]) {
+      const fb = document.createElement('button');
+      fb.type = 'button';
+      fb.className = `study-pill sub${filterMode === fm.id ? ' active' : ''}`;
+      fb.textContent = fm.label;
+      fb.addEventListener('click', () => {
+        if (fm.id === 'quiz20') {
+          const pool = allVocab.filter((w) => catId === 'all' ? true : w.cat === catId);
+          if (pool.length < 4) return;
+          const shuffled = pool.slice().sort(() => Math.random() - 0.5);
+          const picks = shuffled.slice(0, Math.min(20, shuffled.length));
+          const items = picks.map((w) => {
+            const wrongs = pool.filter((x) => x.id !== w.id).sort(() => Math.random() - 0.5).slice(0, 3);
+            const opts = [w, ...wrongs].sort(() => Math.random() - 0.5);
+            const ansIdx = opts.findIndex((o) => o.id === w.id);
+            const dispMean = (o) => subjId === 'ko' ? `${o.en} (${o.vi})` : (state.lang === 'vi' ? o.vi : state.lang === 'en' ? o.en : o.ko);
+            return {
+              q: `[${w.pos}] "${w.word}"의 뜻으로 알맞은 것은?`,
+              ttsText: w.tts,
+              choices: opts.map(dispMean),
+              answer: ansIdx,
+              explain: `${w.word} = 한: ${w.ko} / 영: ${w.en} / 베: ${w.vi} / 스: ${w.es}`,
+              choiceNotes: opts.map((o) => `${o.word} (${o.pos}): 한 ${o.ko} · 베 ${o.vi} · 영 ${o.en}`),
+            };
+          });
+          state.studyVocabMiniQuiz = { subjId, cat: catId, items };
+          renderStudyPane();
+          return;
+        }
+        state.studyVocabFilter = fm.id;
+        state.studyVocabPage = 0;
+        renderStudyPane();
+      });
+      fBar.appendChild(fb);
+    }
+    toolbar.appendChild(fBar);
+
+    const catGrid = document.createElement('div');
+    catGrid.className = 'vocab-cat-grid';
+    const catList = [{ id: 'all', ko: '전체 구분', vi: 'Tất cả', en: 'All' }, ...VOCAB_CATEGORIES];
+    for (const c of catList) {
+      const cb = document.createElement('button');
+      cb.type = 'button';
+      cb.className = `vocab-cat-btn${catId === c.id ? ' active' : ''}`;
+      const lbl = state.lang === 'vi' ? c.vi : state.lang === 'en' ? c.en : c.ko;
+      cb.innerHTML = `<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(lbl)}</span><span class="vocab-cat-cnt">${(counts[c.id] || 0).toLocaleString()}</span>`;
+      cb.addEventListener('click', () => {
+        state.studyVocabCat = c.id;
+        state.studyVocabPage = 0;
+        renderStudyPane();
+      });
+      catGrid.appendChild(cb);
+    }
+    toolbar.appendChild(catGrid);
+    area.appendChild(toolbar);
+
+    toolbar.querySelector('#vocab-search-inp')?.addEventListener('input', (e) => {
+      state.studyVocabSearch = e.target.value;
+      state.studyVocabPage = 0;
+      renderVocabRowsOnly();
+    });
+    toolbar.querySelector('#vocab-search-clear')?.addEventListener('click', () => {
+      state.studyVocabSearch = '';
+      state.studyVocabPage = 0;
+      renderStudyPane();
+    });
+
+    const listHost = document.createElement('div');
+    listHost.className = 'vocab-list';
+    const pagerHost = document.createElement('div');
+    pagerHost.className = 'vocab-pager';
+    area.append(listHost, pagerHost);
+
+    const renderVocabRowsOnly = () => {
+      const sq = (state.studyVocabSearch || '').trim().toLowerCase();
+      const filtered = allVocab.filter((w) => {
+        if (catId !== 'all' && w.cat !== catId) return false;
+        if (filterMode === 'todo' && learnedMap[w.id]) return false;
+        if (filterMode === 'learned' && !learnedMap[w.id]) return false;
+        if (sq && !`${w.en} ${w.ko} ${w.vi} ${w.es}`.toLowerCase().includes(sq)) return false;
+        return true;
+      });
+      const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+      const pg = Math.max(0, Math.min(totalPages - 1, state.studyVocabPage || 0));
+      state.studyVocabPage = pg;
+      const slice = filtered.slice(pg * pageSize, (pg + 1) * pageSize);
+
+      listHost.innerHTML = '';
+      if (!slice.length) {
+        listHost.innerHTML = `<div class="study-card"><div class="muted-small">조건에 맞는 단어가 없습니다.</div></div>`;
+      } else {
+        for (const w of slice) {
+          const isLearned = !!learnedMap[w.id];
+          const row = document.createElement('div');
+          row.className = `vocab-row${isLearned ? ' is-learned' : ''}`;
+          const m = document.createElement('div');
+          m.className = 'vocab-row-main';
+          m.innerHTML = `
+            <div class="vocab-word-line">
+              <span class="vocab-headword">${escapeHtml(w.word)}</span>
+              <span class="vocab-pos">${escapeHtml(w.pos)}</span>
+            </div>
+            <div class="vocab-mean">${escapeHtml(subjId === 'en' ? `한 ${w.ko} · 베 ${w.vi} · 스 ${w.es}` : subjId === 'ko' ? `영 ${w.en} · 베 ${w.vi} · 스 ${w.es}` : subjId === 'vi' ? `한 ${w.ko} · 영 ${w.en} · 스 ${w.es}` : `한 ${w.ko} · 영 ${w.en} · 베 ${w.vi}`)}</div>
+          `;
+          const acts = document.createElement('div');
+          acts.className = 'vocab-row-acts';
+          const sp = document.createElement('button');
+          sp.type = 'button';
+          sp.className = 'lg-dark lg-mini-btn';
+          sp.textContent = trKo(state.lang, '발음', 'Nghe', 'Audio');
+          sp.addEventListener('click', () => speakSunnyText(w.tts, subj.ttsLang, false));
+          const lk = document.createElement('button');
+          lk.type = 'button';
+          lk.className = `mm-done-btn${isLearned ? ' is-done' : ''}`;
+          lk.textContent = isLearned ? '외움 ✓' : '체크';
+          lk.addEventListener('click', () => {
+            if (learnedMap[w.id]) delete learnedMap[w.id];
+            else learnedMap[w.id] = 1;
+            markDirty(false);
+            renderVocabRowsOnly();
+          });
+          acts.append(sp, lk);
+          row.append(m, acts);
+          listHost.appendChild(row);
+        }
+      }
+
+      pagerHost.innerHTML = `
+        <button type="button" id="vp-prev" class="secondary-btn sm"${pg <= 0 ? ' disabled' : ''}>← 이전 50개</button>
+        <div class="vocab-pager-info">${pg + 1} / ${totalPages} (${filtered.length.toLocaleString()}단어)</div>
+        <button type="button" id="vp-next" class="secondary-btn sm"${pg >= totalPages - 1 ? ' disabled' : ''}>다음 50개 →</button>
+      `;
+      pagerHost.querySelector('#vp-prev')?.addEventListener('click', () => { state.studyVocabPage = Math.max(0, pg - 1); renderVocabRowsOnly(); });
+      pagerHost.querySelector('#vp-next')?.addEventListener('click', () => { state.studyVocabPage = Math.min(totalPages - 1, pg + 1); renderVocabRowsOnly(); });
+    };
+    renderVocabRowsOnly();
+    return;
+  }
+
+  function renderQuizIntoArea(quizKey, list) {
     const sk = `${subjId}:${quizKey}`;
     if (!state.studyQuizState[sk]) state.studyQuizState[sk] = {};
     if (!state.studyExplainOpen) state.studyExplainOpen = {};
@@ -12343,17 +12675,14 @@ function renderStudyPane() {
       qEl.className = 'study-phrase-main';
       qEl.textContent = `${idx + 1}. ${item.q}`;
       top.appendChild(qEl);
-      const hActs = document.createElement('div');
-      hActs.className = 'study-quiz-head-actions';
       if (item.ttsText) {
         const sp = document.createElement('button');
         sp.type = 'button';
         sp.className = 'lg-dark lg-mini-btn';
         sp.textContent = trKo(state.lang, '발음 듣기', 'Nghe', 'Listen');
         sp.addEventListener('click', () => speakSunnyText(item.ttsText, subj.ttsLang, false));
-        hActs.appendChild(sp);
+        top.appendChild(sp);
       }
-      top.appendChild(hActs);
       card.appendChild(top);
       const chWrap = document.createElement('div');
       chWrap.className = 'study-quiz-choices';
@@ -12385,10 +12714,7 @@ function renderStudyPane() {
       expToggleBtn.textContent = isExpShown
         ? trKo(state.lang, '해설 접기', 'Ẩn giải thích', 'Hide Explanation')
         : trKo(state.lang, '해설 보기', 'Xem giải thích', 'Show Explanation');
-      expToggleBtn.addEventListener('click', () => {
-        expOpen[idx] = !expOpen[idx];
-        renderStudyPane();
-      });
+      expToggleBtn.addEventListener('click', () => { expOpen[idx] = !expOpen[idx]; renderStudyPane(); });
       actRow.appendChild(expToggleBtn);
       card.appendChild(actRow);
 
@@ -12397,26 +12723,22 @@ function renderStudyPane() {
         const statusCls = picked === undefined ? '' : (picked === item.answer ? ' is-correct' : ' is-wrong');
         ex.className = `study-quiz-explain-box${statusCls}`;
         const statusTxt = picked === undefined
-          ? trKo(state.lang, `정답: ${item.answer + 1}번 · 문제 해설`, `Đáp án: ${item.answer + 1} · Giải thích`, `Answer: #${item.answer + 1} · Explanation`)
+          ? `정답: ${item.answer + 1}번 · 문제 해설`
           : picked === item.answer
-            ? trKo(state.lang, `정답입니다! (${item.answer + 1}번)`, `Đúng rồi! (#${item.answer + 1})`, `Correct! (#${item.answer + 1})`)
-            : trKo(state.lang, `오답입니다 (내 답 ${picked + 1}번 / 정답 ${item.answer + 1}번)`, `Chưa đúng (Chọn #${picked + 1} / Đáp án #${item.answer + 1})`, `Incorrect (Picked #${picked + 1} / Answer #${item.answer + 1})`);
+            ? `정답입니다! (${item.answer + 1}번)`
+            : `오답입니다 (내 답 ${picked + 1}번 / 정답 ${item.answer + 1}번)`;
         const hd = document.createElement('div');
         hd.className = 'study-explain-head';
         hd.textContent = statusTxt;
         ex.appendChild(hd);
         if (item.explain) {
           const core = document.createElement('div');
-          core.innerHTML = `<strong>${trKo(state.lang, '핵심 원리 · 풀이:', 'Nguyên lý · Cách giải:', 'Key Rule / Steps:')}</strong> ${escapeHtml(item.explain)}`;
+          core.innerHTML = `<strong>핵심 원리 · 풀이:</strong> ${escapeHtml(item.explain)}`;
           ex.appendChild(core);
         }
         if (Array.isArray(item.choiceNotes) && item.choiceNotes.length) {
           const cWrap = document.createElement('div');
           cWrap.className = 'study-choice-notes';
-          const ct = document.createElement('div');
-          ct.className = 'study-choice-notes-title';
-          ct.textContent = trKo(state.lang, '보기별 상세 해설 (정·오답 이유)', 'Giải thích từng đáp án', 'Option-by-option Explanation');
-          cWrap.appendChild(ct);
           item.choiceNotes.forEach((nTxt, cIdx) => {
             const cn = document.createElement('div');
             const cls = cIdx === item.answer ? ' is-correct' : (picked === cIdx ? ' is-wrong' : '');
@@ -12430,64 +12752,161 @@ function renderStudyPane() {
       }
       area.appendChild(card);
     });
-  };
+  }
 
-  if (isArch) {
-    if (state.studyMode === 'examQuiz') {
-      renderQuizList('examQuiz', subj.examQuiz || []);
-      return;
+  // 3) Full Textbook Chapters (Structural Mechanics) or Grammar Units (4 Languages)
+  if ((isArch && state.studyMode === 'chapters') || (!isArch && state.studyMode === 'grammar')) {
+    const selCh = state.studyGrammarChapter || 'all';
+    const gSearch = (state.studyGrammarSearch || '').trim().toLowerCase();
+
+    const fCard = document.createElement('div');
+    fCard.className = 'study-card vocab-toolbar';
+    fCard.innerHTML = `
+      <div class="set-card-head">
+        <strong>${isArch ? `건축기사 구조역학 전권 (${allUnits.length}단원)` : `${subj.title} 정규 문법 전권 (${allUnits.length}단원)`}</strong>
+        <span class="collection-pill">${curChapters.length}개 대단원</span>
+      </div>
+      <div class="vocab-search-row">
+        <input id="grammar-search-inp" type="search" class="field-input" placeholder="단원명·공식·핵심 키워드 검색" value="${escapeHtml(state.studyGrammarSearch || '')}">
+        <button type="button" id="grammar-search-clr" class="secondary-btn sm">전체</button>
+      </div>
+    `;
+    const chPills = document.createElement('div');
+    chPills.className = 'study-chapter-pills';
+    const allPill = document.createElement('button');
+    allPill.type = 'button';
+    allPill.className = `study-pill sub${selCh === 'all' ? ' active' : ''}`;
+    allPill.textContent = `전체 (${allUnits.length})`;
+    allPill.addEventListener('click', () => { state.studyGrammarChapter = 'all'; renderStudyPane(); });
+    chPills.appendChild(allPill);
+    for (const ch of curChapters) {
+      const pb = document.createElement('button');
+      pb.type = 'button';
+      pb.className = `study-pill sub${selCh === ch.id ? ' active' : ''}`;
+      pb.textContent = ch.stage;
+      pb.title = ch.title;
+      pb.addEventListener('click', () => { state.studyGrammarChapter = ch.id; renderStudyPane(); });
+      chPills.appendChild(pb);
     }
-    for (const ch of (subj.chapters || [])) {
-      const card = document.createElement('div');
-      card.className = 'study-card';
-      card.innerHTML = `<div class="study-phrase-main">${escapeHtml(ch.title)}</div><div class="study-phrase-pron">${escapeHtml(ch.summary || '')}</div>`;
-      for (const fm of (ch.formulas || [])) {
-        const fr = document.createElement('div');
-        fr.className = 'study-formula-row';
-        fr.innerHTML = `<strong>${escapeHtml(fm.name)}</strong><code>${escapeHtml(fm.formula)}</code><div class="muted-small">${escapeHtml(fm.note || '')}</div>`;
-        card.appendChild(fr);
+    fCard.appendChild(chPills);
+    area.appendChild(fCard);
+
+    fCard.querySelector('#grammar-search-inp')?.addEventListener('input', (e) => {
+      state.studyGrammarSearch = e.target.value;
+      renderUnitCards();
+    });
+    fCard.querySelector('#grammar-search-clr')?.addEventListener('click', () => {
+      state.studyGrammarSearch = '';
+      state.studyGrammarChapter = 'all';
+      renderStudyPane();
+    });
+
+    const unitsHost = document.createElement('div');
+    unitsHost.className = 'vocab-list';
+    area.appendChild(unitsHost);
+
+    const renderUnitCards = () => {
+      unitsHost.innerHTML = '';
+      const sq = (state.studyGrammarSearch || '').trim().toLowerCase();
+      const filtered = allUnits.filter((u) => {
+        if (selCh !== 'all' && u.chapterId !== selCh) return false;
+        if (sq) {
+          const hay = JSON.stringify(u).toLowerCase();
+          if (!hay.includes(sq)) return false;
+        }
+        return true;
+      });
+      if (!filtered.length) {
+        unitsHost.innerHTML = `<div class="study-card"><div class="muted-small">검색 조건에 맞는 단원이 없습니다.</div></div>`;
+        return;
       }
-      if (ch.workedExample) {
-        const ex = document.createElement('div');
-        ex.className = 'study-quiz-explain';
-        ex.innerHTML = `<strong>예제: ${escapeHtml(ch.workedExample.q)}</strong><br>${(ch.workedExample.steps || []).map((st) => escapeHtml(st)).join('<br>')}<br><strong>답: ${escapeHtml(ch.workedExample.ans || '')}</strong>`;
-        card.appendChild(ex);
+      for (const u of filtered) {
+        const isDone = !!doneMap[u.id];
+        const card = document.createElement('div');
+        card.className = 'study-card';
+        const chMeta = curChapters.find((c) => c.id === u.chapterId);
+        const top = document.createElement('div');
+        top.className = 'set-card-head';
+        top.innerHTML = `<div class="mm-stage-title-row"><span class="mm-unit-code">${escapeHtml(chMeta?.stage || '')} · ${escapeHtml(u.unitCode || '')}</span><span class="study-phrase-main">${escapeHtml(u.title)}</span></div>`;
+        const dBtn = document.createElement('button');
+        dBtn.type = 'button';
+        dBtn.className = `mm-done-btn${isDone ? ' is-done' : ''}`;
+        dBtn.textContent = isDone ? '완료 ✓' : '완료 표시';
+        dBtn.addEventListener('click', () => {
+          if (doneMap[u.id]) delete doneMap[u.id];
+          else doneMap[u.id] = 1;
+          markDirty(false);
+          renderUnitCards();
+        });
+        top.appendChild(dBtn);
+        card.appendChild(top);
+
+        if (isArch) {
+          if (u.summary) card.innerHTML += `<div class="study-phrase-pron">${escapeHtml(u.summary)}</div>`;
+          for (const fm of (u.formulas || [])) {
+            const fr = document.createElement('div');
+            fr.className = 'study-formula-row';
+            fr.innerHTML = `<strong>${escapeHtml(fm.name)}</strong><code>${escapeHtml(fm.formula)}</code><div class="muted-small">${escapeHtml(fm.note || '')}</div>`;
+            card.appendChild(fr);
+          }
+          if (u.workedExample) {
+            const ex = document.createElement('div');
+            ex.className = 'study-quiz-explain';
+            ex.innerHTML = `<strong>예제: ${escapeHtml(u.workedExample.q)}</strong><br>${(u.workedExample.steps || []).map((st) => escapeHtml(st)).join('<br>')}<br><strong>답: ${escapeHtml(u.workedExample.ans || '')}</strong>`;
+            card.appendChild(ex);
+          }
+        } else {
+          const expTxt = state.lang === 'vi' ? u.explainVi : state.lang === 'en' ? u.explainEn : u.explainKo;
+          const fr = document.createElement('div');
+          fr.className = 'study-formula-row';
+          fr.innerHTML = `<code>${escapeHtml(u.pattern || '')}</code><div class="study-phrase-mean">${escapeHtml(expTxt || u.explainKo || '')}</div>`;
+          card.appendChild(fr);
+          if (u.pitfall) {
+            const pf = document.createElement('div');
+            pf.className = 'mm-pitfall-box';
+            pf.innerHTML = `<strong>함정 주의:</strong> ${escapeHtml(u.pitfall)}`;
+            card.appendChild(pf);
+          }
+          for (const ex of (u.examples || [])) {
+            const row = document.createElement('div');
+            row.className = 'study-phrase-top';
+            const txtDiv = document.createElement('div');
+            txtDiv.innerHTML = `<strong>${escapeHtml(ex.text)}</strong><div class="muted-small">${escapeHtml(state.lang === 'vi' ? ex.vi : state.lang === 'en' ? ex.en : ex.ko)}</div>`;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'lg-dark lg-mini-btn';
+            btn.textContent = trKo(state.lang, '발음 듣기', 'Nghe', 'Listen');
+            btn.addEventListener('click', () => speakSunnyText(ex.text, subj.ttsLang, false));
+            row.append(txtDiv, btn);
+            card.appendChild(row);
+          }
+        }
+        unitsHost.appendChild(card);
       }
-      area.appendChild(card);
-    }
+    };
+    renderUnitCards();
     return;
   }
 
+  // 4) Quizzes
+  if (isArch && state.studyMode === 'examQuiz') {
+    renderQuizIntoArea('examQuiz', subj.examQuiz || []);
+    return;
+  }
   if (state.studyMode === 'vocabQuiz' || state.studyMode === 'grammarQuiz') {
-    renderQuizList(state.studyMode, subj[state.studyMode] || []);
+    renderQuizIntoArea(state.studyMode, subj[state.studyMode] || []);
     return;
   }
 
-  if (state.studyMode === 'grammar') {
-    for (const g of (subj.grammar || [])) {
-      const card = document.createElement('div');
-      card.className = 'study-card';
-      const expTxt = state.lang === 'vi' ? g.explainVi : state.lang === 'en' ? g.explainEn : g.explainKo;
-      card.innerHTML = `<div class="study-phrase-main">${escapeHtml(g.title)}</div><div class="study-formula-row"><code>${escapeHtml(g.pattern)}</code><div class="study-phrase-mean">${escapeHtml(expTxt || g.explainKo || '')}</div></div>`;
-      for (const ex of (g.examples || [])) {
-        const row = document.createElement('div');
-        row.className = 'study-phrase-top';
-        const txtDiv = document.createElement('div');
-        txtDiv.innerHTML = `<strong>${escapeHtml(ex.text)}</strong><div class="muted-small">${escapeHtml(state.lang === 'vi' ? ex.vi : state.lang === 'en' ? ex.en : ex.ko)}</div>`;
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'lg-dark lg-mini-btn';
-        btn.textContent = trKo(state.lang, '발음 듣기', 'Nghe', 'Listen');
-        btn.addEventListener('click', () => speakSunnyText(ex.text, subj.ttsLang, false));
-        row.append(txtDiv, btn);
-        card.appendChild(row);
-      }
-      area.appendChild(card);
-    }
-    return;
-  }
+  // 5) Conversation Subgroups (#176)
+  const subKey = state.studyConvSub || 'conv';
+  const phrases = subj.phrases?.[subKey] || [];
+  const headCard = document.createElement('div');
+  headCard.className = 'study-card';
+  const subTitles = { conv: '일상 회화', market: '시장 회화', shopping: '쇼핑 회화', dining: '식당 회화' };
+  headCard.innerHTML = `<strong>${subTitles[subKey] || '회화'} (${phrases.length}문장)</strong>`;
+  area.appendChild(headCard);
 
-  const phrases = subj.phrases?.[state.studyMode] || [];
   for (const ph of phrases) {
     const card = document.createElement('div');
     card.className = 'study-card';

@@ -453,7 +453,7 @@
 			<key>PayloadType</key>
 			<string>com.apple.webclip.managed</string>
 			<key>PayloadUUID</key>
-			<string>238643D1-8168-476D-8F8B-69FCF1880BF4</string>
+			<string>B55DD19A-0AE1-4C35-A400-F6AFD11BAD50</string>
 			<key>PayloadVersion</key>
 			<integer>1</integer>
 			<key>Precomposed</key>
@@ -475,7 +475,7 @@
 	<key>PayloadType</key>
 	<string>Configuration</string>
 	<key>PayloadUUID</key>
-	<string>7C1F89DE-560D-495B-AA31-4E68611B361B</string>
+	<string>9BAE602C-AC5B-48D5-A46E-731D4D93F0B7</string>
 	<key>PayloadVersion</key>
 	<integer>1</integer>
 </dict>

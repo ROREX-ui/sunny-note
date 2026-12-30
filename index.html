@@ -65,6 +65,7 @@
         <button type="button" class="dtab" data-dtab="rec" style="--tab-bg:#b9b4c7"><span>Record</span></button>
         <button type="button" class="dtab" data-dtab="study" style="--tab-bg:#b8cfbe"><span>학습</span></button>
         <button type="button" class="dtab" data-dtab="cat" style="--tab-bg:#d8c3a5"><span>범주</span></button>
+        <button type="button" class="dtab" data-dtab="golf" style="--tab-bg:#a8cbb6"><span>Golf</span></button>
         <button type="button" class="dtab more-gap" data-dtab="more" style="--tab-bg:#cbcace"><span>More</span></button>
       </aside>
       <div class="drawer-backdrop" id="drawer-backdrop"></div>
@@ -755,34 +756,24 @@
           </div>
         </section>
 
-        <!-- V33 #159 / #161 Study Pane (4 Languages + 건축기사 구조역학 + NotebookLM Zone + Local Textbooks) -->
+        <!-- V35 Study Pane (Top 학습설정 button + Equal-width tabs + Textbook TOC Mind Map + 5,000-word Vocab + Conversation Subgroups) -->
         <section id="home-study-pane" class="home-study-pane hidden" aria-label="학습">
           <div class="more-top-head">
             <div>
-              <div class="diary-ym">Study & NotebookLM</div>
+              <div class="diary-ym">Study &amp; NotebookLM</div>
               <h2 class="diary-serif-big">학습</h2>
             </div>
-            <button id="study-add-file-btn" type="button" class="lg-shell lg-btn-pill"><span class="lg-white lg-pill-in">내 휴대폰 교재 파일 추가</span></button>
+            <button id="study-open-settings-btn" type="button" class="lg-shell lg-btn-pill"><span id="study-settings-btn-label" class="lg-white lg-pill-in">학습설정</span></button>
           </div>
           <input id="study-local-file-input" type="file" accept=".pdf,.txt,.md,.doc,.docx,.ppt,.pptx,.png,.jpg,.jpeg,.webp" multiple class="hidden">
           <div id="study-subject-pills" class="study-subject-pills" role="tablist" aria-label="학습 과목"></div>
-          <div class="lg-shell lg-card-shell">
-            <div class="lg-card-in study-nlm-card">
-              <div class="set-card-head">
-                <strong id="study-zone-title">학습자료존</strong>
-                <div id="study-card-more-slot"></div>
-              </div>
-              <div id="study-zone-desc" class="muted-small">NotebookLM 학습 세션 또는 교재 문서를 바로 열거나 휴대폰 교재 파일을 연결해 학습할 수 있습니다.</div>
-              <div class="study-nlm-actions">
-                <a id="study-open-nlm-link" class="lg-shell lg-btn-pill" href="https://notebook.google.com/notebook/e5c2b4d4-b794-4f61-bf8f-637c3cc3c49b" target="_blank" rel="noopener"><span class="lg-dark lg-pill-in">NotebookLM 학습존 열기</span></a>
-                <a id="study-open-doc-link" class="lg-shell lg-btn-pill hidden" href="#" target="_blank" rel="noopener"><span class="lg-white lg-pill-in">교재 원본 문서 열기</span></a>
-              </div>
-              <div id="study-local-files-list" class="study-local-files-list"></div>
-            </div>
-          </div>
           <div id="study-mode-tabs" class="study-mode-tabs" role="tablist" aria-label="학습 유형"></div>
+          <div id="study-submode-tabs" class="study-submode-tabs hidden" role="tablist" aria-label="회화 하위 구분"></div>
           <div id="study-content-area" class="study-content-area"></div>
         </section>
+
+        <!-- V35 Golf Pane (Satellite/Camera Rangefinder · Green Slope & 5m LiDAR · Courses Map · Nearby Golfzon · 18-Hole Logbook) -->
+        <section id="home-golf-pane" class="home-golf-pane hidden" aria-label="Golf"></section>
 
         <!-- V33 #160 Category Pane (Default 5 + User Added + Cross-Screen Synced) -->
         <section id="home-category-pane" class="home-category-pane hidden" aria-label="범주 목록">
@@ -2104,18 +2095,35 @@
       </div>
     </div>
 
-    <!-- NotebookLM Session Link Modal (#159) -->
-    <div id="study-link-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="study-link-title">
+    <!-- Study Settings & NotebookLM Modal (#177) -->
+    <div id="study-link-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="study-zone-title">
       <div class="modal-card sm">
         <div class="modal-header">
-          <h2 id="study-link-title">NotebookLM 세션 연결</h2>
+          <h2 id="study-zone-title">학습설정</h2>
           <button class="icon-btn sm" data-close-modal="study-link-modal" type="button" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </div>
         <div class="modal-body set-form-stack">
-          <div class="muted-small">해당 과목의 NotebookLM 노트북 주소(URL)를 붙여넣어 두면 언제든 원터치로 바로 열립니다.</div>
-          <input id="study-nlm-url-input" type="url" class="field-input" placeholder="https://notebooklm.google.com/notebook/...">
-          <button id="study-nlm-url-save-btn" type="button" class="lg-shell lg-btn-pill full"><span class="lg-dark lg-pill-in center">세션 주소 저장</span></button>
-          <button id="study-nlm-url-reset-btn" type="button" class="secondary-btn sm wide-btn">기본 STUDY 주소로 초기화</button>
+          <div id="study-zone-desc" class="muted-small">NotebookLM 학습 세션·교재 원본 문서·내 휴대폰 교재 파일을 이곳에서 한 번에 관리합니다.</div>
+          <div class="equal-btn-grid cols-2">
+            <a id="study-open-nlm-link" class="lg-shell lg-btn-pill" href="https://notebook.google.com/notebook/e5c2b4d4-b794-4f61-bf8f-637c3cc3c49b" target="_blank" rel="noopener"><span class="lg-dark lg-pill-in center">NotebookLM 열기</span></a>
+            <a id="study-open-doc-link" class="lg-shell lg-btn-pill" href="#" target="_blank" rel="noopener"><span class="lg-white lg-pill-in center">교재 원본 열기</span></a>
+          </div>
+          <label class="field-label" for="study-nlm-url-input">NotebookLM 세션 주소</label>
+          <input id="study-nlm-url-input" type="url" class="field-input" placeholder="https://notebook.google.com/notebook/...">
+          <div class="equal-btn-grid cols-2">
+            <button id="study-nlm-url-save-btn" type="button" class="lg-shell lg-btn-pill"><span class="lg-dark lg-pill-in center">세션 주소 저장</span></button>
+            <button id="study-nlm-url-reset-btn" type="button" class="lg-shell lg-btn-pill"><span class="lg-white lg-pill-in center">기본 주소 초기화</span></button>
+          </div>
+          <div class="set-divider"></div>
+          <div class="set-card-head">
+            <strong>내 휴대폰 교재 파일</strong>
+            <span id="study-files-count-badge" class="collection-pill">0개</span>
+          </div>
+          <div class="equal-btn-grid cols-2">
+            <button id="study-add-file-btn" type="button" class="lg-shell lg-btn-pill"><span class="lg-dark lg-pill-in center">교재 파일 추가</span></button>
+            <button id="study-clear-files-btn" type="button" class="secondary-btn sm">전체 삭제</button>
+          </div>
+          <div id="study-local-files-list" class="study-local-files-list"></div>
         </div>
       </div>
     </div>

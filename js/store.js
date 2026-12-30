@@ -201,6 +201,23 @@ export function createDefaultState() {
     expenses: [],
     mealLogs: [],
     studyFiles: [],
+    golfRounds: [],
+    golfCourses: [],
+    golfClubs: [
+      { id: 'c_dr', name: 'Driver', carryM: 210 },
+      { id: 'c_3w', name: '3W', carryM: 190 },
+      { id: 'c_5w', name: '5W', carryM: 175 },
+      { id: 'c_4u', name: '4U', carryM: 165 },
+      { id: 'c_5i', name: '5I', carryM: 155 },
+      { id: 'c_6i', name: '6I', carryM: 145 },
+      { id: 'c_7i', name: '7I', carryM: 135 },
+      { id: 'c_8i', name: '8I', carryM: 125 },
+      { id: 'c_9i', name: '9I', carryM: 115 },
+      { id: 'c_pw', name: 'PW', carryM: 100 },
+      { id: 'c_aw', name: 'AW', carryM: 85 },
+      { id: 'c_sw', name: 'SW', carryM: 70 },
+      { id: 'c_pt', name: 'Putter', carryM: 0 },
+    ],
     fxCache: null,
     customFlights: {},
     prefs: {
@@ -214,8 +231,13 @@ export function createDefaultState() {
       scheduleViewMode: 'integrated',
       schedulePeriod: 'month',
       tabSide: 'left',
-      showMascot: !IS_CLEAN_STANDALONE,
-      showBriefing: !IS_CLEAN_STANDALONE,
+      showMascot: true,
+      showBriefing: true,
+      mascotBriefDefaultOnV35: true,
+      vocabLearned: {},
+      studyDoneUnits: {},
+      golfUnit: 'm',
+      golfStimp: 2.8,
       todoLayout: 'list',
       pomoMinutes: 25,
       googleClientId: '',
@@ -411,12 +433,36 @@ function normalizeLoadedState(chosen) {
   if (!Array.isArray(chosen.expenses)) chosen.expenses = [];
   if (!Array.isArray(chosen.mealLogs)) chosen.mealLogs = [];
   if (!Array.isArray(chosen.studyFiles)) chosen.studyFiles = [];
+  if (!Array.isArray(chosen.golfRounds)) chosen.golfRounds = [];
+  if (!Array.isArray(chosen.golfCourses)) chosen.golfCourses = [];
+  if (!Array.isArray(chosen.golfClubs) || chosen.golfClubs.length === 0) {
+    chosen.golfClubs = defaults.golfClubs || [
+      { id: 'c_dr', name: 'Driver', carryM: 210 },
+      { id: 'c_3w', name: '3W', carryM: 190 },
+      { id: 'c_5w', name: '5W', carryM: 175 },
+      { id: 'c_4u', name: '4U', carryM: 165 },
+      { id: 'c_5i', name: '5I', carryM: 155 },
+      { id: 'c_6i', name: '6I', carryM: 145 },
+      { id: 'c_7i', name: '7I', carryM: 135 },
+      { id: 'c_8i', name: '8I', carryM: 125 },
+      { id: 'c_9i', name: '9I', carryM: 115 },
+      { id: 'c_pw', name: 'PW', carryM: 100 },
+      { id: 'c_aw', name: 'AW', carryM: 85 },
+      { id: 'c_sw', name: 'SW', carryM: 70 },
+      { id: 'c_pt', name: 'Putter', carryM: 0 },
+    ];
+  }
   ensureDefaultCategories(chosen);
   if (!chosen.fxCache || typeof chosen.fxCache !== 'object') chosen.fxCache = null;
   if (!chosen.customFlights || typeof chosen.customFlights !== 'object') chosen.customFlights = {};
   if (!chosen.prefs.transcribeLang) chosen.prefs.transcribeLang = 'auto';
   if (typeof chosen.prefs.gcalSyncEnabled !== 'boolean') chosen.prefs.gcalSyncEnabled = true;
   if (!chosen.prefs.studyLinks || typeof chosen.prefs.studyLinks !== 'object') chosen.prefs.studyLinks = {};
+  if (!chosen.prefs.vocabLearned || typeof chosen.prefs.vocabLearned !== 'object') chosen.prefs.vocabLearned = {};
+  if (!chosen.prefs.studyDoneUnits || typeof chosen.prefs.studyDoneUnits !== 'object') chosen.prefs.studyDoneUnits = {};
+  if (chosen.prefs.golfUnit !== 'yd' && chosen.prefs.golfUnit !== 'm') chosen.prefs.golfUnit = 'm';
+  const gs = Number(chosen.prefs.golfStimp);
+  chosen.prefs.golfStimp = (Number.isFinite(gs) && gs >= 2.0 && gs <= 4.2) ? gs : 2.8;
   const calGoal = Number(chosen.prefs.dailyCalorieGoal);
   chosen.prefs.dailyCalorieGoal = (Number.isFinite(calGoal) && calGoal >= 500 && calGoal <= 5000) ? Math.round(calGoal) : 1800;
   if (!['fx', 'flight', 'expense', 'calorie'].includes(chosen.prefs.infoSubTab)) chosen.prefs.infoSubTab = 'fx';
@@ -424,8 +470,13 @@ function normalizeLoadedState(chosen) {
     chosen.prefs.schedulePeriod = 'month';
   }
   if (!['left', 'right'].includes(chosen.prefs.tabSide)) chosen.prefs.tabSide = 'left';
-  if (typeof chosen.prefs.showMascot !== 'boolean') chosen.prefs.showMascot = !IS_CLEAN_STANDALONE;
-  if (typeof chosen.prefs.showBriefing !== 'boolean') chosen.prefs.showBriefing = !IS_CLEAN_STANDALONE;
+  if (typeof chosen.prefs.showMascot !== 'boolean') chosen.prefs.showMascot = true;
+  if (typeof chosen.prefs.showBriefing !== 'boolean') chosen.prefs.showBriefing = true;
+  if (!chosen.prefs.mascotBriefDefaultOnV35) {
+    chosen.prefs.showMascot = true;
+    chosen.prefs.showBriefing = true;
+    chosen.prefs.mascotBriefDefaultOnV35 = true;
+  }
   if (!['list', 'cards', 'board'].includes(chosen.prefs.todoLayout)) chosen.prefs.todoLayout = 'list';
   const pm = Number(chosen.prefs.pomoMinutes);
   chosen.prefs.pomoMinutes = (Number.isFinite(pm) && pm >= 1 && pm <= 180) ? Math.round(pm) : 25;
