@@ -5,15 +5,15 @@ import {
   uid, isDarkBg, makePage, canUseLocalStorage, loadStateSync, loadState, saveState, saveStateSync, wipeAllLocalState,
   IS_CLEAN_STANDALONE, saveLocalMediaRecording, loadLocalMediaRecordings, deleteLocalMediaRecording,
   formatRelativeDate, plainTextFromHtml,
-} from './store.js?v=351';
+} from './store.js?v=352';
 import {
   setupCanvas, drawTemplate, drawStroke, renderPageStrokes,
   getStrokeBBox, invalidateStrokeBBox, unionBBoxes, clearCanvasRegion,
   createLiveStrokeState, drawLiveStrokeStep, redrawCanvasRegion,
   capsuleBBox, strokeHitsCapsule, splitStrokeByCapsule, punchEraserCapsule,
   strokeHitsCircle, splitStrokeByCircle, pointInPolygon, getStrokesBounds, renderNoteThumbnail,
-} from './ink.js?v=351';
-import { straightenLine, recognizeNeatShape } from './shapes.js?v=351';
+} from './ink.js?v=352';
+import { straightenLine, recognizeNeatShape } from './shapes.js?v=352';
 import {
   APP_VERSION, APP_BUILD_ID, DEFAULT_SPEECH_LANGS, SPEECH_LANG_CATALOG,
   resolveEffectiveLang, defaultSpeechCodeForLang, speechItemLabel, trKo, tStr, applyDomTranslations,
@@ -25,12 +25,13 @@ import {
   EXPENSE_CATEGORIES, MEAL_SLOTS, FOOD_CATEGORY_TABS, FOOD_CALORIE_PRESETS,
   catDisplayLabel, foodGroupDisplay, foodDisplayName,
   inferFoodTags, analyzeChildNutrition, convertToKrw,
-} from './extras.js?v=351';
-import { STUDY_SUBJECTS, DEFAULT_STUDY_LINKS } from './study_data.js?v=351';
+} from './extras.js?v=352';
+import { STUDY_SUBJECTS, DEFAULT_STUDY_LINKS } from './study_data.js?v=352';
 import {
   VOCAB_CATEGORIES, getVocabItemsForSubject, getVocabTotalCount, getVocabCountsByCategory,
-} from './vocab_bank.js?v=351';
-import { renderGolfPane, stopGolfResources } from './golf.js?v=351b';
+} from './vocab_bank.js?v=352';
+import { renderStudyTracingPane } from './study_tracing.js?v=352';
+import { renderGolfPane, stopGolfResources } from './golf.js?v=352';
 
 const PEN_LABELS = { fountain: '납작 만년필', ballpoint: '볼펜', pencil: '연필', brush: '붓펜' };
 const CARD_COLOR_PAGES = [
@@ -906,6 +907,7 @@ function _ttsLangTag(shortOrFull) {
   if (l === 'vi') return 'vi-VN';
   if (l === 'es') return 'es-ES';
   if (l === 'en') return 'en-US';
+  if (l === 'zh') return 'zh-CN';
   return 'ko-KR';
 }
 
@@ -1014,9 +1016,12 @@ function _speakNextWebChunk(onDone) {
 }
 
 function speakSunnyText(text, langOverride = '', isBriefingBtn = false) {
-  const clean = String(text || '').replace(/\s+/g, ' ').trim();
+  let clean = String(text || '').replace(/\s+/g, ' ').trim();
   if (!clean) return;
   const tag = _ttsLangTag(langOverride || state.lang);
+  if (tag.startsWith('zh')) {
+    clean = clean.replace(/\s*\([A-Za-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüÜĀÁǍÀĒÉĚÈĪÍǏÌŌÓǑÒŪÚǓÙ0-9\s,.!?'’/~:;+-]+\)/g, '').trim() || clean;
+  }
   stopBriefingSpeech();
   _briefingTtsActive = true;
   if (isBriefingBtn) {
@@ -12151,7 +12156,7 @@ function handleStudyFileUpload(fileList) {
 }
 
 function renderStudySettingsModal() {
-  const subjKeys = ['en', 'ko', 'vi', 'es', 'arch_mech'];
+  const subjKeys = ['en', 'ko', 'vi', 'es', 'zh', 'arch_mech'];
   const subjId = subjKeys.includes(state.studySubject) ? state.studySubject : 'en';
   const subj = STUDY_SUBJECTS[subjId];
   if (!subj) return;
@@ -12215,12 +12220,13 @@ function getVocabLearnedMap(subjId) {
 }
 
 function renderStudyPane() {
-  const subjKeys = ['en', 'ko', 'vi', 'es', 'arch_mech'];
+  const subjKeys = ['en', 'ko', 'vi', 'es', 'zh', 'arch_mech'];
   const subjId = subjKeys.includes(state.studySubject) ? state.studySubject : 'en';
   const subj = STUDY_SUBJECTS[subjId];
   if (!subj) return;
 
   const isArch = subjId === 'arch_mech';
+  const hasTracing = subjId === 'ko' || subjId === 'zh';
   const pillsWrap = $('study-subject-pills');
   if (pillsWrap) {
     pillsWrap.innerHTML = '';
@@ -12254,19 +12260,29 @@ function renderStudyPane() {
         { id: 'chapters', label: trKo(state.lang, '공식 · 이론 전권', 'Công thức · Lý thuyết', 'Full Theory') },
         { id: 'examQuiz', label: trKo(state.lang, '기출 실전 시험', 'Đề thi trắc nghiệm', 'Practice Exam') },
       ]
-    : [
-        { id: 'mindmap', label: trKo(state.lang, '마인드맵 트리', 'Sơ đồ tư duy', 'Mind Map Tree') },
-        { id: 'vocabBook', label: trKo(state.lang, '단어장', 'Từ vựng', 'Vocabulary') },
-        { id: 'grammar', label: trKo(state.lang, '문법 교육', 'Ngữ pháp', 'Grammar') },
-        { id: 'conversation', label: trKo(state.lang, '회화', 'Hội thoại', 'Conversation') },
-        { id: 'vocabQuiz', label: trKo(state.lang, '단어 시험', 'Kiểm tra từ', 'Vocab Quiz') },
-        { id: 'grammarQuiz', label: trKo(state.lang, '문법 시험', 'Kiểm tra ngữ pháp', 'Grammar Quiz') },
-      ];
+    : hasTracing
+      ? [
+          { id: 'mindmap', label: trKo(state.lang, '마인드맵 트리', 'Sơ đồ tư duy', 'Mind Map Tree') },
+          { id: 'vocabBook', label: trKo(state.lang, '단어장', 'Từ vựng', 'Vocabulary') },
+          { id: 'tracing', label: trKo(state.lang, '따라쓰기', 'Tập viết', 'Tracing') },
+          { id: 'grammar', label: trKo(state.lang, '문법 교육', 'Ngữ pháp', 'Grammar') },
+          { id: 'conversation', label: trKo(state.lang, '회화', 'Hội thoại', 'Conversation') },
+          { id: 'vocabQuiz', label: trKo(state.lang, '단어 시험', 'Kiểm tra từ', 'Vocab Quiz') },
+          { id: 'grammarQuiz', label: trKo(state.lang, '문법 시험', 'Kiểm tra ngữ pháp', 'Grammar Quiz') },
+        ]
+      : [
+          { id: 'mindmap', label: trKo(state.lang, '마인드맵 트리', 'Sơ đồ tư duy', 'Mind Map Tree') },
+          { id: 'vocabBook', label: trKo(state.lang, '단어장', 'Từ vựng', 'Vocabulary') },
+          { id: 'grammar', label: trKo(state.lang, '문법 교육', 'Ngữ pháp', 'Grammar') },
+          { id: 'conversation', label: trKo(state.lang, '회화', 'Hội thoại', 'Conversation') },
+          { id: 'vocabQuiz', label: trKo(state.lang, '단어 시험', 'Kiểm tra từ', 'Vocab Quiz') },
+          { id: 'grammarQuiz', label: trKo(state.lang, '문법 시험', 'Kiểm tra ngữ pháp', 'Grammar Quiz') },
+        ];
   if (!modes.some((m) => m.id === state.studyMode)) state.studyMode = modes[0].id;
 
   const modeWrap = $('study-mode-tabs');
   if (modeWrap) {
-    modeWrap.className = `study-mode-tabs ${isArch ? 'cols-3' : 'cols-6'}`;
+    modeWrap.className = `study-mode-tabs ${isArch ? 'cols-3' : hasTracing ? 'cols-7' : 'cols-6'}`;
     modeWrap.innerHTML = '';
     for (const m of modes) {
       const b = document.createElement('button');
@@ -12520,6 +12536,23 @@ function renderStudyPane() {
     return;
   }
 
+  // 1.5) Korean & Chinese Handwriting Tracing Studio (#188)
+  if (!isArch && hasTracing && state.studyMode === 'tracing') {
+    renderStudyTracingPane(area, {
+      state,
+      subjId,
+      subj,
+      vocabItems: getVocabItemsForSubject(subjId),
+      vocabCategories: VOCAB_CATEGORIES,
+      speak: speakSunnyText,
+      markDirty,
+      showToast,
+      trKo,
+      escapeHtml,
+    });
+    return;
+  }
+
   // 2) 5,000+ Categorized Vocabulary Book (#175)
   if (!isArch && state.studyMode === 'vocabBook') {
     const allVocab = getVocabItemsForSubject(subjId);
@@ -12552,7 +12585,7 @@ function renderStudyPane() {
         <span class="collection-pill">외움 ${learnedTotal.toLocaleString()} / ${allVocab.length.toLocaleString()}</span>
       </div>
       <div class="vocab-search-row">
-        <input id="vocab-search-inp" type="search" class="field-input" placeholder="단어·뜻 검색 (영어·한국어·베트남어·스페인어)" value="${escapeHtml(state.studyVocabSearch || '')}">
+        <input id="vocab-search-inp" type="search" class="field-input" placeholder="단어·병음·뜻 검색 (영어·한국어·중국어·베트남어·스페인어)" value="${escapeHtml(state.studyVocabSearch || '')}">
         <button type="button" id="vocab-search-clear" class="secondary-btn sm">초기화</button>
       </div>
     `;
@@ -12584,8 +12617,8 @@ function renderStudyPane() {
               ttsText: w.tts,
               choices: opts.map(dispMean),
               answer: ansIdx,
-              explain: `${w.word} = 한: ${w.ko} / 영: ${w.en} / 베: ${w.vi} / 스: ${w.es}`,
-              choiceNotes: opts.map((o) => `${o.word} (${o.pos}): 한 ${o.ko} · 베 ${o.vi} · 영 ${o.en}`),
+              explain: `${w.word}${w.pron ? ` (${w.pron})` : ''} = 한: ${w.ko} / 영: ${w.en} / 베: ${w.vi} / 스: ${w.es}${w.zh ? ` / 중: ${w.zh}(${w.py || ''})` : ''}`,
+              choiceNotes: opts.map((o) => `${o.word} (${o.pos}): 한 ${o.ko} · 베 ${o.vi} · 영 ${o.en}${o.zh ? ` · 중 ${o.zh}` : ''}`),
             };
           });
           state.studyVocabMiniQuiz = { subjId, cat: catId, items };
@@ -12642,7 +12675,7 @@ function renderStudyPane() {
         if (catId !== 'all' && w.cat !== catId) return false;
         if (filterMode === 'todo' && learnedMap[w.id]) return false;
         if (filterMode === 'learned' && !learnedMap[w.id]) return false;
-        if (sq && !`${w.en} ${w.ko} ${w.vi} ${w.es}`.toLowerCase().includes(sq)) return false;
+        if (sq && !`${w.en} ${w.ko} ${w.vi} ${w.es} ${w.zh || ''} ${w.py || ''}`.toLowerCase().includes(sq)) return false;
         return true;
       });
       const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
@@ -12663,9 +12696,16 @@ function renderStudyPane() {
           m.innerHTML = `
             <div class="vocab-word-line">
               <span class="vocab-headword">${escapeHtml(w.word)}</span>
+              ${w.pron ? `<span class="vocab-pinyin">${escapeHtml(w.pron)}</span>` : ''}
               <span class="vocab-pos">${escapeHtml(w.pos)}</span>
             </div>
-            <div class="vocab-mean">${escapeHtml(subjId === 'en' ? `한 ${w.ko} · 베 ${w.vi} · 스 ${w.es}` : subjId === 'ko' ? `영 ${w.en} · 베 ${w.vi} · 스 ${w.es}` : subjId === 'vi' ? `한 ${w.ko} · 영 ${w.en} · 스 ${w.es}` : `한 ${w.ko} · 영 ${w.en} · 베 ${w.vi}`)}</div>
+            <div class="vocab-mean">${escapeHtml(
+              subjId === 'en' ? `한 ${w.ko} · 베 ${w.vi} · 스 ${w.es}${w.zh ? ` · 중 ${w.zh}` : ''}`
+                : subjId === 'ko' ? `영 ${w.en} · 베 ${w.vi} · 스 ${w.es}${w.zh ? ` · 중 ${w.zh}` : ''}`
+                  : subjId === 'vi' ? `한 ${w.ko} · 영 ${w.en} · 스 ${w.es}${w.zh ? ` · 중 ${w.zh}` : ''}`
+                    : subjId === 'zh' ? `한 ${w.ko} · 영 ${w.en} · 베 ${w.vi} · 스 ${w.es}`
+                      : `한 ${w.ko} · 영 ${w.en} · 베 ${w.vi}${w.zh ? ` · 중 ${w.zh}` : ''}`
+            )}</div>
           `;
           const acts = document.createElement('div');
           acts.className = 'vocab-row-acts';
@@ -12674,6 +12714,23 @@ function renderStudyPane() {
           sp.className = 'lg-dark lg-mini-btn';
           sp.textContent = trKo(state.lang, '발음', 'Nghe', 'Audio');
           sp.addEventListener('click', () => speakSunnyText(w.tts, subj.ttsLang, false));
+          acts.appendChild(sp);
+          if (hasTracing) {
+            const trBtn = document.createElement('button');
+            trBtn.type = 'button';
+            trBtn.className = 'secondary-btn sm';
+            trBtn.textContent = trKo(state.lang, '따라쓰기', 'Tập viết', 'Trace');
+            trBtn.addEventListener('click', () => {
+              state.studyTracingJump = {
+                text: w.word,
+                pron: w.pron || '',
+                mean: subjId === 'zh' ? `한 ${w.ko} · 영 ${w.en}` : `영 ${w.en} · 베 ${w.vi}`,
+              };
+              state.studyMode = 'tracing';
+              renderStudyPane();
+            });
+            acts.appendChild(trBtn);
+          }
           const lk = document.createElement('button');
           lk.type = 'button';
           lk.className = `mm-done-btn${isLearned ? ' is-done' : ''}`;
@@ -12684,7 +12741,7 @@ function renderStudyPane() {
             markDirty(false);
             renderVocabRowsOnly();
           });
-          acts.append(sp, lk);
+          acts.appendChild(lk);
           row.append(m, acts);
           listHost.appendChild(row);
         }
@@ -12975,7 +13032,23 @@ function renderStudyPane() {
     btn.className = 'lg-dark lg-mini-btn';
     btn.textContent = trKo(state.lang, '발음 듣기', 'Nghe', 'Listen');
     btn.addEventListener('click', () => speakSunnyText(ph.text, subj.ttsLang, false));
-    top.append(main, btn);
+    if (hasTracing) {
+      const pActs = document.createElement('div');
+      pActs.className = 'vocab-row-acts';
+      const trBtn = document.createElement('button');
+      trBtn.type = 'button';
+      trBtn.className = 'secondary-btn sm';
+      trBtn.textContent = trKo(state.lang, '따라쓰기', 'Tập viết', 'Trace');
+      trBtn.addEventListener('click', () => {
+        state.studyTracingJump = { text: ph.text, pron: ph.pron || '', mean: ph.ko || ph.en || '' };
+        state.studyMode = 'tracing';
+        renderStudyPane();
+      });
+      pActs.append(btn, trBtn);
+      top.append(main, pActs);
+    } else {
+      top.append(main, btn);
+    }
     const mean = document.createElement('div');
     mean.className = 'study-phrase-mean';
     mean.textContent = state.lang === 'vi'

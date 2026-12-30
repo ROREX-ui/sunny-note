@@ -8940,7 +8940,10 @@ button.lg-shell {
   box-sizing: border-box;
 }
 .study-subject-pills {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.study-mode-tabs.cols-7 {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
 }
 .study-mode-tabs.cols-6 {
   grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -9000,6 +9003,11 @@ button.lg-shell {
   color: #ffffff;
   border-color: var(--diary-ink);
 }
+@media (max-width: 760px) {
+  .study-mode-tabs.cols-7 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
 @media (max-width: 680px) {
   .study-subject-pills {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -9018,6 +9026,9 @@ button.lg-shell {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .study-subject-pills {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .study-mode-tabs.cols-7 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -10297,4 +10308,168 @@ button.lg-shell {
   border: 1px solid #cbd5e1;
   border-radius: 6px;
   text-align: center;
+}
+
+/* SUNNY NOTE v35.2.0: Pinyin badge & Korean/Chinese Handwriting Tracing Studio */
+.vocab-pinyin {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.trace-info-card {
+  gap: 8px;
+}
+.trace-info-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.trace-info-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.trace-info-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.trace-word-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.trace-target-word {
+  font-size: 26px;
+  font-weight: 900;
+  color: #111827;
+  line-height: 1.15;
+  font-family: "PingFang SC", "Hiragino Sans GB", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+}
+.trace-target-mean {
+  font-size: 13px;
+  font-weight: 700;
+  color: #334155;
+}
+.trace-done-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #166534;
+  font-size: 11px;
+  font-weight: 800;
+}
+.trace-tip-box {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #334155;
+  font-size: 12px;
+  line-height: 1.45;
+  transition: background 0.2s, border-color 0.2s;
+}
+.trace-tip-box.is-flash {
+  background: #fff1f2;
+  border-color: #fb7185;
+}
+.trace-pad-card {
+  gap: 10px;
+}
+.trace-cells-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 0;
+}
+.trace-cell-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.trace-cell-lbl {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: #64748b;
+}
+.trace-cell-lbl strong {
+  color: #111827;
+  font-size: 13px;
+}
+.trace-cell-canvas {
+  display: block;
+  border: 2px solid #e11d48;
+  border-radius: 12px;
+  background: #fffdf8;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: crosshair;
+}
+.trace-score-box {
+  padding: 9px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 800;
+  text-align: center;
+}
+.trace-score-box.hidden {
+  display: none;
+}
+.trace-score-box.is-pass {
+  background: #dcfce7;
+  border: 1px solid #86efac;
+  color: #14532d;
+}
+.trace-score-box.is-retry {
+  background: #fef3c7;
+  border: 1px solid #fcd34d;
+  color: #78350f;
+}
+.trace-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+  gap: 6px;
+}
+.trace-picker-btn {
+  min-height: 36px;
+  border-radius: 10px;
+  border: 1px solid #d5dae8;
+  background: #f8fafc;
+  color: #1e293b;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 4px 5px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.trace-picker-btn.is-done {
+  background: #ecfdf5;
+  border-color: #86efac;
+  color: #166534;
+}
+.trace-picker-btn.active {
+  background: var(--diary-ink);
+  border-color: var(--diary-ink);
+  color: #ffffff;
 }
