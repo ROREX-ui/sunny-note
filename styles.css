@@ -8921,6 +8921,12 @@ button.lg-shell {
   justify-content: center;
   text-align: center;
   box-sizing: border-box;
+  white-space: normal;
+  word-break: keep-all;
+  line-height: 1.2;
+  padding-left: 8px;
+  padding-right: 8px;
+  font-size: 12px;
 }
 .study-subject-pills,
 .study-mode-tabs,

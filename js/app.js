@@ -30,7 +30,7 @@ import { STUDY_SUBJECTS, DEFAULT_STUDY_LINKS } from './study_data.js?v=351';
 import {
   VOCAB_CATEGORIES, getVocabItemsForSubject, getVocabTotalCount, getVocabCountsByCategory,
 } from './vocab_bank.js?v=351';
-import { renderGolfPane, stopGolfResources } from './golf.js?v=351';
+import { renderGolfPane, stopGolfResources } from './golf.js?v=351b';
 
 const PEN_LABELS = { fountain: '납작 만년필', ballpoint: '볼펜', pencil: '연필', brush: '붓펜' };
 const CARD_COLOR_PAGES = [
