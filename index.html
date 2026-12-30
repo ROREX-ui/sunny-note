@@ -757,20 +757,66 @@
           </div>
         </section>
 
-        <!-- V35 Study Pane (Top 학습설정 button + Equal-width tabs + Textbook TOC Mind Map + 5,000-word Vocab + Conversation Subgroups) -->
+        <!-- V35.3 2-Page Study Pane: Page 1 (Category Main + Right 3D Mascot) -> Page 2 (Separate Category Detail Page) -->
         <section id="home-study-pane" class="home-study-pane hidden" aria-label="학습">
-          <div class="more-top-head">
-            <div>
-              <div class="diary-ym">Study &amp; NotebookLM</div>
-              <h2 class="diary-serif-big">학습</h2>
-            </div>
-            <button id="study-open-settings-btn" type="button" class="lg-shell lg-btn-pill"><span id="study-settings-btn-label" class="lg-white lg-pill-in">학습설정</span></button>
-          </div>
           <input id="study-local-file-input" type="file" accept=".pdf,.txt,.md,.doc,.docx,.ppt,.pptx,.png,.jpg,.jpeg,.webp" multiple class="hidden">
-          <div id="study-subject-pills" class="study-subject-pills" role="tablist" aria-label="학습 과목"></div>
-          <div id="study-mode-tabs" class="study-mode-tabs" role="tablist" aria-label="학습 유형"></div>
-          <div id="study-submode-tabs" class="study-submode-tabs hidden" role="tablist" aria-label="회화 하위 구분"></div>
-          <div id="study-content-area" class="study-content-area"></div>
+
+          <!-- PAGE 1: Study Main Screen (Left Category Buttons + Right 3D Mascot) -->
+          <div id="study-main-page" class="study-main-page">
+            <div class="more-top-head">
+              <div>
+                <div class="diary-ym">Study &amp; NotebookLM</div>
+                <h2 class="diary-serif-big">학습</h2>
+              </div>
+              <button id="study-cat-edit-toggle-btn" type="button" class="lg-shell lg-btn-pill"><span id="study-cat-edit-toggle-label" class="lg-white lg-pill-in">분류 관리</span></button>
+            </div>
+
+            <div class="study-main-split">
+              <div class="study-main-left">
+                <div id="study-main-cat-list" class="study-main-cat-list" role="navigation" aria-label="학습 분류 목록"></div>
+                <button id="study-cat-add-open-btn" type="button" class="study-cat-add-dashed-btn">+ 새 분류 추가</button>
+                <form id="study-cat-add-form" class="study-inline-form hidden">
+                  <input id="study-cat-add-input" type="text" class="field-input" maxlength="24" placeholder="분류 이름 (예: 취미, 승무원, 대학원)">
+                  <div class="equal-btn-grid cols-2">
+                    <button type="submit" class="primary-btn sm">등록</button>
+                    <button id="study-cat-add-cancel" type="button" class="secondary-btn sm">취소</button>
+                  </div>
+                </form>
+              </div>
+              <div class="study-main-right" aria-hidden="true">
+                <img id="study-main-mascot-img" src="./assets/sunny-glass-aodai.png" alt="SUNNY" class="study-main-mascot">
+              </div>
+            </div>
+          </div>
+
+          <!-- PAGE 2: Separate Detail Page for Selected Category -->
+          <div id="study-detail-page" class="study-detail-page hidden">
+            <div class="study-detail-top-bar">
+              <div class="study-detail-title-group">
+                <button id="study-back-main-btn" type="button" class="lg-shell lg-btn-pill"><span class="lg-white lg-pill-in">← 학습 메인</span></button>
+                <h2 id="study-detail-cat-title" class="study-detail-cat-heading">언어</h2>
+              </div>
+              <div class="study-detail-top-actions">
+                <button id="study-add-subj-open-btn" type="button" class="lg-shell lg-btn-pill"><span class="lg-white lg-pill-in">+ 과목 추가</span></button>
+                <button id="study-open-settings-btn" type="button" class="lg-shell lg-btn-pill"><span id="study-settings-btn-label" class="lg-white lg-pill-in">학습설정</span></button>
+              </div>
+            </div>
+
+            <form id="study-subj-add-form" class="study-card study-inline-form hidden">
+              <div class="set-card-head"><strong>이 분류에 새 학습 과목 추가</strong></div>
+              <input id="study-subj-add-name" type="text" class="field-input" maxlength="28" placeholder="과목 이름 (예: 전공 수업, 일본어, 건축법규)">
+              <input id="study-subj-add-nlm" type="url" class="field-input" placeholder="NotebookLM 또는 구글 문서 주소 (선택)">
+              <div class="equal-btn-grid cols-2">
+                <button type="submit" class="primary-btn sm">과목 만들기</button>
+                <button id="study-subj-add-cancel" type="button" class="secondary-btn sm">취소</button>
+              </div>
+            </form>
+
+            <div id="study-subject-pills" class="study-subject-pills cols-5" role="tablist" aria-label="세부 학습 과목"></div>
+            <div id="study-mode-tabs" class="study-mode-tabs" role="tablist" aria-label="학습 유형"></div>
+            <div id="study-submode-tabs" class="study-submode-tabs hidden" role="tablist" aria-label="회화 하위 구분"></div>
+            <div id="study-content-area" class="study-content-area"></div>
+          </div>
         </section>
 
         <!-- V35 Golf Pane (Satellite/Camera Rangefinder · Green Slope & 5m LiDAR · Courses Map · Nearby Golfzon · 18-Hole Logbook) -->
@@ -2125,6 +2171,10 @@
             <button id="study-clear-files-btn" type="button" class="secondary-btn sm">전체 삭제</button>
           </div>
           <div id="study-local-files-list" class="study-local-files-list"></div>
+          <div id="study-custom-subj-actions" class="hidden">
+            <div class="set-divider"></div>
+            <button id="study-custom-subj-delete-btn" type="button" class="danger-btn wide-btn">이 사용자 과목 삭제</button>
+          </div>
         </div>
       </div>
     </div>

@@ -5,15 +5,15 @@ import {
   uid, isDarkBg, makePage, canUseLocalStorage, loadStateSync, loadState, saveState, saveStateSync, wipeAllLocalState,
   IS_CLEAN_STANDALONE, saveLocalMediaRecording, loadLocalMediaRecordings, deleteLocalMediaRecording,
   formatRelativeDate, plainTextFromHtml,
-} from './store.js?v=352';
+} from './store.js?v=353';
 import {
   setupCanvas, drawTemplate, drawStroke, renderPageStrokes,
   getStrokeBBox, invalidateStrokeBBox, unionBBoxes, clearCanvasRegion,
   createLiveStrokeState, drawLiveStrokeStep, redrawCanvasRegion,
   capsuleBBox, strokeHitsCapsule, splitStrokeByCapsule, punchEraserCapsule,
   strokeHitsCircle, splitStrokeByCircle, pointInPolygon, getStrokesBounds, renderNoteThumbnail,
-} from './ink.js?v=352';
-import { straightenLine, recognizeNeatShape } from './shapes.js?v=352';
+} from './ink.js?v=353';
+import { straightenLine, recognizeNeatShape } from './shapes.js?v=353';
 import {
   APP_VERSION, APP_BUILD_ID, DEFAULT_SPEECH_LANGS, SPEECH_LANG_CATALOG,
   resolveEffectiveLang, defaultSpeechCodeForLang, speechItemLabel, trKo, tStr, applyDomTranslations,
@@ -25,13 +25,13 @@ import {
   EXPENSE_CATEGORIES, MEAL_SLOTS, FOOD_CATEGORY_TABS, FOOD_CALORIE_PRESETS,
   catDisplayLabel, foodGroupDisplay, foodDisplayName,
   inferFoodTags, analyzeChildNutrition, convertToKrw,
-} from './extras.js?v=352';
-import { STUDY_SUBJECTS, DEFAULT_STUDY_LINKS } from './study_data.js?v=352';
+} from './extras.js?v=353';
+import { STUDY_SUBJECTS, DEFAULT_STUDY_LINKS } from './study_data.js?v=353';
 import {
   VOCAB_CATEGORIES, getVocabItemsForSubject, getVocabTotalCount, getVocabCountsByCategory,
-} from './vocab_bank.js?v=352';
-import { renderStudyTracingPane } from './study_tracing.js?v=352';
-import { renderGolfPane, stopGolfResources } from './golf.js?v=352';
+} from './vocab_bank.js?v=353';
+import { renderStudyTracingPane } from './study_tracing.js?v=353';
+import { renderGolfPane, stopGolfResources } from './golf.js?v=353';
 
 const PEN_LABELS = { fountain: '납작 만년필', ballpoint: '볼펜', pencil: '연필', brush: '붓펜' };
 const CARD_COLOR_PAGES = [
@@ -11169,7 +11169,11 @@ function bindV32Events() {
       else if (tab === 'cal') state.filter = 'schedule';
       else if (tab === 'note') state.filter = 'all';
       else if (tab === 'rec') state.filter = state.recTabMode === 'video' ? 'video' : 'voice';
-      else if (tab === 'study') state.filter = 'study';
+      else if (tab === 'study') {
+        state.filter = 'study';
+        state.studyPage = 'main';
+        state.studyEditCats = false;
+      }
       else if (tab === 'cat') state.filter = 'category';
       else if (tab === 'golf') state.filter = 'golf';
       else if (tab === 'more') state.filter = 'info';
@@ -11354,6 +11358,106 @@ function bindV32Events() {
     closeModal('study-link-modal');
     renderStudyPane();
     showToast(trKo(state.lang, '기본 STUDY 노트북 주소로 초기화했습니다.', 'Đã đặt lại về sổ STUDY mặc định.', 'Reset to default STUDY notebook.'));
+  });
+  $('study-cat-edit-toggle-btn')?.addEventListener('click', () => {
+    state.studyEditCats = !state.studyEditCats;
+    renderStudyPane();
+  });
+  $('study-cat-add-open-btn')?.addEventListener('click', () => {
+    const form = $('study-cat-add-form');
+    if (!form) return;
+    form.classList.remove('hidden');
+    $('study-cat-add-open-btn')?.classList.add('hidden');
+    setTimeout(() => $('study-cat-add-input')?.focus(), 20);
+  });
+  $('study-cat-add-cancel')?.addEventListener('click', () => {
+    $('study-cat-add-form')?.classList.add('hidden');
+    $('study-cat-add-open-btn')?.classList.remove('hidden');
+    if ($('study-cat-add-input')) $('study-cat-add-input').value = '';
+  });
+  $('study-cat-add-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const nm = ($('study-cat-add-input')?.value || '').trim();
+    if (!nm) return;
+    const groups = ensureStudyGroups();
+    const ng = { id: uid('sgrp'), title: nm, titleVi: nm, titleEn: nm, subjects: [] };
+    groups.push(ng);
+    if ($('study-cat-add-input')) $('study-cat-add-input').value = '';
+    $('study-cat-add-form')?.classList.add('hidden');
+    $('study-cat-add-open-btn')?.classList.remove('hidden');
+    markDirty(true, { fullSync: true });
+    renderStudyPane();
+    showToast(`‘${nm}’ 분류를 추가했습니다.`);
+  });
+  $('study-back-main-btn')?.addEventListener('click', () => {
+    state.studyPage = 'main';
+    state.studyEditCats = false;
+    $('study-subj-add-form')?.classList.add('hidden');
+    renderStudyPane();
+  });
+  $('study-add-subj-open-btn')?.addEventListener('click', () => {
+    const form = $('study-subj-add-form');
+    if (!form) return;
+    form.classList.toggle('hidden');
+    if (!form.classList.contains('hidden')) {
+      setTimeout(() => $('study-subj-add-name')?.focus(), 20);
+    }
+  });
+  $('study-subj-add-cancel')?.addEventListener('click', () => {
+    $('study-subj-add-form')?.classList.add('hidden');
+    if ($('study-subj-add-name')) $('study-subj-add-name').value = '';
+    if ($('study-subj-add-nlm')) $('study-subj-add-nlm').value = '';
+  });
+  $('study-subj-add-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const nm = ($('study-subj-add-name')?.value || '').trim();
+    if (!nm) return;
+    const nlmUrl = ($('study-subj-add-nlm')?.value || '').trim();
+    const groups = ensureStudyGroups();
+    const grp = groups.find((g) => g.id === state.studyActiveGroupId) || groups[0];
+    if (!grp) return;
+    const cId = uid('csubj');
+    state.data.prefs.customStudySubjects[cId] = {
+      id: cId,
+      title: nm,
+      nlmUrl: nlmUrl || 'https://notebook.google.com/notebook/e5c2b4d4-b794-4f61-bf8f-637c3cc3c49b',
+      docUrl: '',
+      notesText: '',
+      cards: [],
+      createdAt: Date.now(),
+    };
+    if (nlmUrl) {
+      if (!state.data.prefs.studyLinks) state.data.prefs.studyLinks = {};
+      state.data.prefs.studyLinks[cId] = { nlmUrl };
+    }
+    if (!Array.isArray(grp.subjects)) grp.subjects = [];
+    grp.subjects.push(cId);
+    state.studySubject = cId;
+    state.studyMode = 'materials';
+    if ($('study-subj-add-name')) $('study-subj-add-name').value = '';
+    if ($('study-subj-add-nlm')) $('study-subj-add-nlm').value = '';
+    $('study-subj-add-form')?.classList.add('hidden');
+    markDirty(true, { fullSync: true });
+    renderStudyPane();
+    showToast(`‘${nm}’ 과목을 추가했습니다.`);
+  });
+  $('study-custom-subj-delete-btn')?.addEventListener('click', () => {
+    const subjId = state.studySubject;
+    const cs = state.data?.prefs?.customStudySubjects?.[subjId];
+    if (!cs) return;
+    if (!confirm(`‘${cs.title}’ 과목과 연결된 메모·암기카드를 삭제할까요?`)) return;
+    delete state.data.prefs.customStudySubjects[subjId];
+    const groups = ensureStudyGroups();
+    for (const g of groups) {
+      if (Array.isArray(g.subjects)) g.subjects = g.subjects.filter((id) => id !== subjId);
+    }
+    if (state.data?.prefs?.studyLinks) delete state.data.prefs.studyLinks[subjId];
+    state.data.studyFiles = (state.data.studyFiles || []).filter((x) => x.subject !== subjId);
+    state.studySubject = null;
+    closeModal('study-link-modal');
+    markDirty(true, { fullSync: true });
+    renderStudyPane();
+    showToast(`‘${cs.title}’ 과목을 삭제했습니다.`);
   });
 
   // V33 #160: Category Pane controls
@@ -12155,13 +12259,62 @@ function handleStudyFileUpload(fileList) {
   showToast(trKo(state.lang, `교재 파일 ${files.length}개를 연결했습니다.`, `Đã thêm ${files.length} tệp tài liệu.`, `Added ${files.length} study file(s).`));
 }
 
+const DEFAULT_STUDY_GROUPS = [
+  { id: 'grp_lang', title: '언어', titleVi: 'Ngôn ngữ', titleEn: 'Languages', subjects: ['en', 'ko', 'vi', 'es', 'zh'] },
+  { id: 'grp_school', title: '학교', titleVi: 'Trường học', titleEn: 'School', subjects: [] },
+  { id: 'grp_cert', title: '자격증', titleVi: 'Chứng chỉ', titleEn: 'Certificates', subjects: ['arch_mech'] },
+];
+
+function ensureStudyGroups() {
+  if (!state.data.prefs) state.data.prefs = {};
+  if (!state.data.prefs.customStudySubjects || typeof state.data.prefs.customStudySubjects !== 'object') {
+    state.data.prefs.customStudySubjects = {};
+  }
+  if (!Array.isArray(state.data.prefs.studyGroups) || !state.data.prefs.studyGroups.length) {
+    state.data.prefs.studyGroups = DEFAULT_STUDY_GROUPS.map((g) => ({ ...g, subjects: g.subjects.slice() }));
+  } else {
+    // Ensure Chinese ('zh') is present under default Language group for existing profiles
+    const langGrp = state.data.prefs.studyGroups.find((g) => g.id === 'grp_lang');
+    if (langGrp && Array.isArray(langGrp.subjects) && !langGrp.subjects.includes('zh')) {
+      langGrp.subjects.push('zh');
+    }
+  }
+  return state.data.prefs.studyGroups;
+}
+
+function getStudyGroupTitle(grp) {
+  if (!grp) return '';
+  return state.lang === 'vi' ? (grp.titleVi || grp.title) : state.lang === 'en' ? (grp.titleEn || grp.title) : grp.title;
+}
+
+function getSubjectDescriptor(subjId) {
+  if (!subjId) return null;
+  if (STUDY_SUBJECTS[subjId]) return STUDY_SUBJECTS[subjId];
+  const cs = state.data?.prefs?.customStudySubjects?.[subjId];
+  if (!cs) return null;
+  return {
+    id: subjId,
+    isCustom: true,
+    title: cs.title,
+    titleVi: cs.title,
+    titleEn: cs.title,
+    nlmUrl: cs.nlmUrl || '',
+    docUrl: cs.docUrl || '',
+    notesText: cs.notesText || '',
+    cards: Array.isArray(cs.cards) ? cs.cards : [],
+  };
+}
+
 function renderStudySettingsModal() {
-  const subjKeys = ['en', 'ko', 'vi', 'es', 'zh', 'arch_mech'];
-  const subjId = subjKeys.includes(state.studySubject) ? state.studySubject : 'en';
-  const subj = STUDY_SUBJECTS[subjId];
+  ensureStudyGroups();
+  const subj = getSubjectDescriptor(state.studySubject) || STUDY_SUBJECTS.en;
   if (!subj) return;
+  const subjId = subj.id;
   const customLink = state.data?.prefs?.studyLinks?.[subjId] || null;
-  const linkInfo = { ...(DEFAULT_STUDY_LINKS[subjId] || {}), ...(customLink || {}) };
+  const baseLink = subj.isCustom
+    ? { nlmUrl: subj.nlmUrl || 'https://notebook.google.com/notebook/e5c2b4d4-b794-4f61-bf8f-637c3cc3c49b', docUrl: subj.docUrl || '' }
+    : (DEFAULT_STUDY_LINKS[subjId] || {});
+  const linkInfo = { ...baseLink, ...(customLink || {}) };
   const sLabel = state.lang === 'vi' ? subj.titleVi : state.lang === 'en' ? subj.titleEn : subj.title;
   if ($('study-zone-title')) $('study-zone-title').textContent = `${sLabel} · ${trKo(state.lang, '학습설정', 'Cài đặt học', 'Study Settings')}`;
   if ($('study-nlm-url-input')) $('study-nlm-url-input').value = linkInfo.nlmUrl || '';
@@ -12172,6 +12325,7 @@ function renderStudySettingsModal() {
     if (linkInfo.docUrl) { docA.href = linkInfo.docUrl; docA.classList.remove('hidden'); }
     else docA.classList.add('hidden');
   }
+  $('study-custom-subj-actions')?.classList.toggle('hidden', !subj.isCustom);
   const files = (state.data?.studyFiles || []).filter((x) => x && x.subject === subjId);
   if ($('study-files-count-badge')) $('study-files-count-badge').textContent = `${files.length}개`;
   const clrBtn = $('study-clear-files-btn');
@@ -12219,26 +12373,310 @@ function getVocabLearnedMap(subjId) {
   return state.data.prefs.vocabLearned[subjId];
 }
 
-function renderStudyPane() {
-  const subjKeys = ['en', 'ko', 'vi', 'es', 'zh', 'arch_mech'];
-  const subjId = subjKeys.includes(state.studySubject) ? state.studySubject : 'en';
-  const subj = STUDY_SUBJECTS[subjId];
-  if (!subj) return;
-
-  const isArch = subjId === 'arch_mech';
-  const hasTracing = subjId === 'ko' || subjId === 'zh';
-  const pillsWrap = $('study-subject-pills');
-  if (pillsWrap) {
-    pillsWrap.innerHTML = '';
-    for (const k of subjKeys) {
-      const s = STUDY_SUBJECTS[k];
+function renderCustomStudySubjectPane(area, grp, subj) {
+  const cs = state.data.prefs.customStudySubjects[subj.id];
+  if (!cs) return;
+  const modeWrap = $('study-mode-tabs');
+  const modes = [
+    { id: 'materials', label: '교재 · 자료' },
+    { id: 'notes', label: '학습 요약 · 필기' },
+    { id: 'cards', label: '암기 카드' },
+  ];
+  if (!modes.some((m) => m.id === state.studyMode)) state.studyMode = 'materials';
+  if (modeWrap) {
+    modeWrap.className = 'study-mode-tabs cols-3';
+    modeWrap.innerHTML = '';
+    for (const m of modes) {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = `study-pill${k === subjId ? ' active' : ''}`;
+      b.className = `study-pill${state.studyMode === m.id ? ' active' : ''}`;
+      b.textContent = m.label;
+      b.addEventListener('click', () => { state.studyMode = m.id; renderStudyPane(); });
+      modeWrap.appendChild(b);
+    }
+  }
+  $('study-submode-tabs')?.classList.add('hidden');
+  area.innerHTML = '';
+
+  if (state.studyMode === 'materials') {
+    const customLink = state.data?.prefs?.studyLinks?.[subj.id] || {};
+    const nlmUrl = customLink.nlmUrl || cs.nlmUrl || 'https://notebook.google.com/notebook/e5c2b4d4-b794-4f61-bf8f-637c3cc3c49b';
+    const files = (state.data?.studyFiles || []).filter((x) => x && x.subject === subj.id);
+    const card = document.createElement('div');
+    card.className = 'study-card';
+    card.innerHTML = `
+      <div class="set-card-head">
+        <strong>${escapeHtml(subj.title)} · 교재 &amp; NotebookLM</strong>
+        <span class="collection-pill">${files.length}개 파일</span>
+      </div>
+      <div class="muted-small">휴대폰·아이패드에 저장된 교재 파일을 올리거나 NotebookLM 세션을 연결해 바로 공부할 수 있습니다.</div>
+      <div class="equal-btn-grid cols-2" style="margin-top:6px">
+        <a class="lg-shell lg-btn-pill" href="${escapeHtml(nlmUrl)}" target="_blank" rel="noopener"><span class="lg-dark lg-pill-in center">NotebookLM 열기</span></a>
+        <button type="button" id="csubj-add-file-btn" class="lg-shell lg-btn-pill"><span class="lg-white lg-pill-in center">+ 교재 파일 추가</span></button>
+      </div>
+    `;
+    card.querySelector('#csubj-add-file-btn')?.addEventListener('click', () => $('study-local-file-input')?.click());
+    area.appendChild(card);
+
+    if (files.length) {
+      const fList = document.createElement('div');
+      fList.className = 'study-card';
+      for (const sf of files) {
+        const row = document.createElement('div');
+        row.className = 'study-local-file-row';
+        const nm = document.createElement('span');
+        nm.textContent = `${sf.name} (${Math.max(1, Math.round((sf.sizeBytes || 0) / 1024))} KB)`;
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'danger-btn sm';
+        del.textContent = '삭제';
+        del.addEventListener('click', () => {
+          state.data.studyFiles = (state.data.studyFiles || []).filter((x) => x.id !== sf.id);
+          markDirty(true, { fullSync: true });
+          renderStudyPane();
+        });
+        row.append(nm, del);
+        fList.appendChild(row);
+      }
+      area.appendChild(fList);
+    }
+    return;
+  }
+
+  if (state.studyMode === 'notes') {
+    const card = document.createElement('div');
+    card.className = 'study-card';
+    card.innerHTML = `
+      <div class="set-card-head">
+        <strong>${escapeHtml(subj.title)} · 핵심 요약 메모</strong>
+        <button type="button" id="csubj-open-handnote-btn" class="secondary-btn sm">+ 필기 노트 열기</button>
+      </div>
+      <textarea id="csubj-notes-ta" class="study-custom-notes-area" placeholder="수업 요약, 중요 공식, 시험 포인트를 적어 두세요. (자동 저장)">${escapeHtml(cs.notesText || '')}</textarea>
+    `;
+    card.querySelector('#csubj-notes-ta')?.addEventListener('input', (e) => {
+      cs.notesText = e.target.value;
+      markDirty(false);
+    });
+    card.querySelector('#csubj-open-handnote-btn')?.addEventListener('click', () => {
+      const folderId = state.data.folders[0]?.id || null;
+      const note = {
+        id: uid('note'),
+        title: `[${grp.title}] ${subj.title}`,
+        folderId,
+        favorite: false,
+        trashed: false,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+        pages: [makePage({ template: 'lined', background: '#ffffff' })],
+        audios: [],
+      };
+      state.data.notes.unshift(note);
+      markDirty(true, { fullSync: true });
+      openNote(note.id, false);
+    });
+    area.appendChild(card);
+    return;
+  }
+
+  // Flashcards
+  if (!Array.isArray(cs.cards)) cs.cards = [];
+  const formCard = document.createElement('form');
+  formCard.className = 'study-card study-inline-form';
+  formCard.innerHTML = `
+    <strong>암기 카드 추가 (${cs.cards.length}장)</strong>
+    <input id="csubj-card-q" type="text" class="field-input" placeholder="질문 또는 단어 (앞면)">
+    <input id="csubj-card-a" type="text" class="field-input" placeholder="정답 또는 핵심 해설 (뒷면)">
+    <button type="submit" class="primary-btn sm">카드 추가</button>
+  `;
+  formCard.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const q = (formCard.querySelector('#csubj-card-q')?.value || '').trim();
+    const a = (formCard.querySelector('#csubj-card-a')?.value || '').trim();
+    if (!q || !a) return;
+    cs.cards.unshift({ id: uid('crd'), q, a });
+    markDirty(true, { fullSync: true });
+    renderStudyPane();
+  });
+  area.appendChild(formCard);
+
+  if (!cs.cards.length) {
+    const empty = document.createElement('div');
+    empty.className = 'study-card';
+    empty.innerHTML = '<div class="muted-small">아직 등록한 암기 카드가 없습니다. 위에서 질문과 정답을 추가해 보세요.</div>';
+    area.appendChild(empty);
+    return;
+  }
+  for (const crd of cs.cards) {
+    const fc = document.createElement('div');
+    fc.className = 'study-card study-flash-card';
+    fc.innerHTML = `
+      <div class="set-card-head">
+        <strong>${escapeHtml(crd.q)}</strong>
+        <button type="button" class="danger-btn sm" data-del-card="${escapeHtml(crd.id)}">삭제</button>
+      </div>
+      <div class="muted-small">눌러서 정답 확인</div>
+      <div class="study-flash-ans hidden">${escapeHtml(crd.a)}</div>
+    `;
+    fc.addEventListener('click', (e) => {
+      if (e.target.closest('[data-del-card]')) return;
+      fc.querySelector('.study-flash-ans')?.classList.toggle('hidden');
+    });
+    fc.querySelector('[data-del-card]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      cs.cards = cs.cards.filter((x) => x.id !== crd.id);
+      markDirty(true, { fullSync: true });
+      renderStudyPane();
+    });
+    area.appendChild(fc);
+  }
+}
+
+function renderStudyPane() {
+  const groups = ensureStudyGroups();
+  if (!state.studyPage) state.studyPage = 'main';
+  const mainPage = $('study-main-page');
+  const detailPage = $('study-detail-page');
+  const isDetail = state.studyPage === 'detail';
+  if (mainPage) mainPage.classList.toggle('hidden', isDetail);
+  if (detailPage) detailPage.classList.toggle('hidden', !isDetail);
+
+  // ==================== PAGE 1: Study Main Screen (Left Categories + Right 3D Mascot) ====================
+  if (!isDetail) {
+    const editLbl = $('study-cat-edit-toggle-label');
+    if (editLbl) editLbl.textContent = state.studyEditCats ? '완료' : '분류 관리';
+    const catList = $('study-main-cat-list');
+    if (catList) {
+      catList.innerHTML = '';
+      for (const g of groups) {
+        const row = document.createElement('div');
+        row.className = 'study-main-cat-row';
+        const validSubjs = (g.subjects || []).map(getSubjectDescriptor).filter(Boolean);
+        const subText = validSubjs.length
+          ? validSubjs.slice(0, 6).map((s) => state.lang === 'vi' ? s.titleVi : state.lang === 'en' ? s.titleEn : s.title).join(' · ')
+          : '눌러서 과목을 추가해 보세요';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'study-main-cat-btn';
+        btn.innerHTML = `
+          <div class="study-cat-btn-text">
+            <div class="study-cat-btn-title">${escapeHtml(getStudyGroupTitle(g))}</div>
+            <div class="study-cat-btn-sub">${escapeHtml(subText)}</div>
+          </div>
+          <span class="study-cat-btn-arrow" aria-hidden="true">›</span>
+        `;
+        btn.addEventListener('click', () => {
+          state.studyActiveGroupId = g.id;
+          state.studyPage = 'detail';
+          state.studyEditCats = false;
+          if (validSubjs.length && !validSubjs.some((s) => s.id === state.studySubject)) {
+            state.studySubject = validSubjs[0].id;
+            state.studyMode = validSubjs[0].isCustom ? 'materials' : 'mindmap';
+          }
+          state.studyGrammarChapter = 'all';
+          state.studyVocabCat = 'all';
+          state.studyVocabPage = 0;
+          renderStudyPane();
+          const scroller = $('home-study-pane')?.closest('.home-main') || document.scrollingElement;
+          if (scroller) scroller.scrollTop = 0;
+        });
+        row.appendChild(btn);
+
+        if (state.studyEditCats) {
+          const eRow = document.createElement('div');
+          eRow.className = 'equal-btn-grid cols-2';
+          const renBtn = document.createElement('button');
+          renBtn.type = 'button';
+          renBtn.className = 'secondary-btn sm';
+          renBtn.textContent = '이름 변경';
+          renBtn.addEventListener('click', () => {
+            const nextName = prompt('새 분류 이름을 입력하세요.', g.title);
+            if (!nextName || !nextName.trim()) return;
+            g.title = nextName.trim();
+            g.titleVi = g.title;
+            g.titleEn = g.title;
+            markDirty(true, { fullSync: true });
+            renderStudyPane();
+          });
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'danger-btn sm';
+          delBtn.textContent = '분류 삭제';
+          delBtn.addEventListener('click', () => {
+            if (groups.length <= 1) { showToast('최소 1개 분류는 남겨 두어야 합니다.'); return; }
+            const hasBuiltIn = (g.subjects || []).some((sid) => !!STUDY_SUBJECTS[sid]);
+            const msg = hasBuiltIn
+              ? `‘${g.title}’ 분류를 화면에서 삭제할까요? (기본 과목 학습 자료는 안전하게 보관됩니다)`
+              : `‘${g.title}’ 분류를 삭제할까요?`;
+            if (!confirm(msg)) return;
+            state.data.prefs.studyGroups = groups.filter((x) => x.id !== g.id);
+            markDirty(true, { fullSync: true });
+            renderStudyPane();
+          });
+          eRow.append(renBtn, delBtn);
+          row.appendChild(eRow);
+        }
+        catList.appendChild(row);
+      }
+    }
+    return;
+  }
+
+  // ==================== PAGE 2: Separate Detail Page for Selected Category ====================
+  const activeGrp = groups.find((g) => g.id === state.studyActiveGroupId) || groups[0];
+  state.studyActiveGroupId = activeGrp.id;
+  if ($('study-detail-cat-title')) $('study-detail-cat-title').textContent = getStudyGroupTitle(activeGrp);
+
+  const validSubjs = (activeGrp.subjects || []).map(getSubjectDescriptor).filter(Boolean);
+  const pillsWrap = $('study-subject-pills');
+  const modeWrap = $('study-mode-tabs');
+  const subWrap = $('study-submode-tabs');
+  const area = $('study-content-area');
+  if (!area) return;
+
+  if (!validSubjs.length) {
+    pillsWrap?.classList.add('hidden');
+    modeWrap?.classList.add('hidden');
+    subWrap?.classList.add('hidden');
+    $('study-open-settings-btn')?.classList.add('hidden');
+    area.innerHTML = '';
+    const empty = document.createElement('div');
+    empty.className = 'study-card';
+    empty.innerHTML = `
+      <strong style="font-size:16px">${escapeHtml(getStudyGroupTitle(activeGrp))}에 아직 등록된 과목이 없습니다</strong>
+      <div class="muted-small">원하는 과목이나 수업 이름을 추가하면 휴대폰 교재 파일, NotebookLM 학습 세션, 요약 메모, 암기 카드를 이 페이지에서 바로 관리할 수 있습니다.</div>
+      <div style="margin-top:8px">
+        <button type="button" id="study-empty-add-subj-btn" class="primary-btn sm">+ 첫 학습 과목 만들기</button>
+      </div>
+    `;
+    empty.querySelector('#study-empty-add-subj-btn')?.addEventListener('click', () => {
+      $('study-subj-add-form')?.classList.remove('hidden');
+      setTimeout(() => $('study-subj-add-name')?.focus(), 20);
+    });
+    area.appendChild(empty);
+    return;
+  }
+
+  pillsWrap?.classList.remove('hidden');
+  modeWrap?.classList.remove('hidden');
+  $('study-open-settings-btn')?.classList.remove('hidden');
+
+  let subj = validSubjs.find((s) => s.id === state.studySubject) || validSubjs[0];
+  state.studySubject = subj.id;
+  const subjId = subj.id;
+  const isArch = subjId === 'arch_mech';
+  const hasTracing = subjId === 'ko' || subjId === 'zh';
+
+  if (pillsWrap) {
+    pillsWrap.className = `study-subject-pills cols-${Math.min(6, Math.max(1, validSubjs.length))}`;
+    pillsWrap.innerHTML = '';
+    for (const s of validSubjs) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `study-pill${s.id === subjId ? ' active' : ''}`;
       b.textContent = state.lang === 'vi' ? s.titleVi : state.lang === 'en' ? s.titleEn : s.title;
       b.addEventListener('click', () => {
-        state.studySubject = k;
-        state.studyMode = 'mindmap';
+        state.studySubject = s.id;
+        state.studyMode = s.isCustom ? 'materials' : 'mindmap';
         state.studyGrammarChapter = 'all';
         state.studyVocabCat = 'all';
         state.studyVocabPage = 0;
@@ -12252,6 +12690,11 @@ function renderStudyPane() {
   const settingsBtnLabel = $('study-settings-btn-label');
   if (settingsBtnLabel) settingsBtnLabel.textContent = trKo(state.lang, '학습설정', 'Cài đặt học', 'Study Settings');
   if (!$('study-link-modal')?.classList.contains('hidden')) renderStudySettingsModal();
+
+  if (subj.isCustom) {
+    renderCustomStudySubjectPane(area, activeGrp, subj);
+    return;
+  }
 
   // Top mode bar (equal-width grid)
   const modes = isArch
@@ -12280,7 +12723,6 @@ function renderStudyPane() {
         ];
   if (!modes.some((m) => m.id === state.studyMode)) state.studyMode = modes[0].id;
 
-  const modeWrap = $('study-mode-tabs');
   if (modeWrap) {
     modeWrap.className = `study-mode-tabs ${isArch ? 'cols-3' : hasTracing ? 'cols-7' : 'cols-6'}`;
     modeWrap.innerHTML = '';
@@ -12298,7 +12740,6 @@ function renderStudyPane() {
   }
 
   // Conversation Subgroups (#176): 일상 회화 · 시장 · 쇼핑 · 식당
-  const subWrap = $('study-submode-tabs');
   if (subWrap) {
     if (!isArch && state.studyMode === 'conversation') {
       subWrap.className = 'study-submode-tabs cols-4';
@@ -12327,8 +12768,6 @@ function renderStudyPane() {
     }
   }
 
-  const area = $('study-content-area');
-  if (!area) return;
   area.innerHTML = '';
 
   const curChapters = subj.curriculumChapters || [];
@@ -12354,38 +12793,27 @@ function renderStudyPane() {
     const wrap = document.createElement('div');
     wrap.className = 'mm-tree-wrap';
 
-    // Textbook Root Hero Node
-    const hero = document.createElement('div');
-    hero.className = 'mm-toc-hero';
-    const subjTitle = state.lang === 'vi' ? subj.titleVi : state.lang === 'en' ? subj.titleEn : subj.title;
-    hero.innerHTML = `
-      <div class="mm-toc-hero-top">
-        <div>
-          <div class="mm-toc-root-label">교과서 목차 마인드맵 · 순서대로 이어지는 전체 과정</div>
-          <div class="mm-toc-hero-title">${escapeHtml(subjTitle)} 전체 목차 (${curChapters.length}개 대단원 · ${totalUnits}개 세부 단원)</div>
-        </div>
-        <button type="button" id="mm-toggle-all-btn" class="secondary-btn sm" style="flex-shrink:0">${allOpen ? '전체 접기' : '전체 펼치기'}</button>
-      </div>
-      <div class="mm-toc-progress-track"><div class="mm-toc-progress-fill" style="width:${pct}%"></div></div>
-      <div class="mm-toc-hero-meta">
-        <span>학습 진도: <strong>${doneUnits} / ${totalUnits}단원 완료 (${pct}%)</strong></span>
-        <span>${isArch ? '기초 → 역학 전 범위' : '단어장 ' + getVocabTotalCount().toLocaleString() + '단어 포함'}</span>
-      </div>
-    `;
-    wrap.appendChild(hero);
-    hero.querySelector('#mm-toggle-all-btn')?.addEventListener('click', () => {
+    // Sequential Prerequisite Flow Map (#190: dark navy hero banner removed, toggle moved cleanly here)
+    const seqPanel = document.createElement('div');
+    seqPanel.className = 'mm-seq-panel';
+    const seqTop = document.createElement('div');
+    seqTop.className = 'mm-seq-head-row';
+    const seqHead = document.createElement('div');
+    seqHead.className = 'mm-seq-head';
+    seqHead.textContent = `학습 필수 순서도 (${doneUnits}/${totalUnits}단원 완료 · 앞 단원부터 순서대로 따라가세요)`;
+    const toggleAllBtn = document.createElement('button');
+    toggleAllBtn.type = 'button';
+    toggleAllBtn.id = 'mm-toggle-all-btn';
+    toggleAllBtn.className = 'secondary-btn sm';
+    toggleAllBtn.style.flexShrink = '0';
+    toggleAllBtn.textContent = allOpen ? '전체 접기' : '전체 펼치기';
+    toggleAllBtn.addEventListener('click', () => {
       const next = !allOpen;
       curChapters.forEach((ch) => { expMap[ch.id] = next; });
       renderStudyPane();
     });
-
-    // Sequential Prerequisite Flow Map (제1장 → 제2장 → ... → 제N장)
-    const seqPanel = document.createElement('div');
-    seqPanel.className = 'mm-seq-panel';
-    const seqHead = document.createElement('div');
-    seqHead.className = 'mm-seq-head';
-    seqHead.textContent = '학습 필수 순서도 (앞 단원을 눌러 펼친 뒤 순서대로 따라가세요)';
-    seqPanel.appendChild(seqHead);
+    seqTop.append(seqHead, toggleAllBtn);
+    seqPanel.appendChild(seqTop);
     const seqFlow = document.createElement('div');
     seqFlow.className = 'mm-seq-flow';
     curChapters.forEach((ch, idx) => {

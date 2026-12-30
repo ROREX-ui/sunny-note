@@ -2,8 +2,8 @@
  *  2-way note checklist <-> To-Do sync, .ics export/import, NotebookLM knowledge bundle.
  */
 
-export const APP_VERSION = '35.2.0';
-export const APP_BUILD_ID = '20261230-v35.2';
+export const APP_VERSION = '35.3.0';
+export const APP_BUILD_ID = '20261230-v35.3';
 
 export const DEFAULT_SPEECH_LANGS = [
   { code: 'ko-KR', short: 'ko', label: '한국어' },
